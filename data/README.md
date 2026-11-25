@@ -1,7 +1,20 @@
 # Data
 
-No empirical data are bundled yet. Each dataset should go in its own CSV with a
-`source` column (paper, figure or table, and whether values were digitised).
+Each dataset is a CSV with a `source` column (paper, figure or table, and how the values were obtained).
+
+## Bundled datasets
+
+Values were extracted from the **vector graphics** of the published PDFs (the exact plotted coordinates, calibrated against the axis tick marks), not digitised by hand. Precision is therefore limited only by the original plotting.
+
+| file | source | content |
+|---|---|---|
+| `gore2009/equilibria_supfig12.csv` | Gore, Youk & van Oudenaarden 2009 *Nature* 459:253, SI Fig. 12 | equilibrium cooperator fraction, 6 histidine × 7 glucose levels, ± s.e.m.; `extinct` = f < 3×10⁻⁵ |
+| `gore2009/growth_vs_histidine_supfig6.csv` | same, SI Fig. 6 | growth rate of cooperator and cheater vs histidine (2% glucose), ± s.e.m. |
+| `chuang2009_fig2a_subpopulations.csv` | Chuang, Rivoire & Leibler 2009 *Science* 323:272, Fig. 2A | 21 trials × 13 mixtures: initial producer fraction, normalised growth, final producer fraction |
+| `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
+| `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
+
+Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not extracted; the published α is used.
 
 ## Templates (`templates/`)
 
@@ -19,8 +32,6 @@ Already held by the authors
 - MacNulty et al. 2011 Behav Ecol (wolves hunting elk): benefit vs number of hunters (used in manuscript Fig. 3B)
 
 Microbes (digitise from figures unless data are deposited)
-- Gore, Youk & van Oudenaarden 2009 Nature: equilibrium fractions vs histidine and glucose; growth vs glucose
-- Chuang, Rivoire & Leibler 2009 Science; Chuang et al. 2010 Mol Syst Biol: group growth vs producer fraction
 - Ross-Gillespie et al. 2007 Am Nat: pyoverdine, relative fitness vs cooperator frequency
 - MacLean et al. 2010 PLoS Biol: yeast productivity vs cooperator frequency
 - Smith, Van Dyken & Zee 2010 Science: Myxococcus sporulation across mixing ratios
