@@ -90,6 +90,83 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 
+## Model
+
+A large, well-mixed population has a fraction $x$ of cooperators. It is split at random
+into groups of $n$ individuals; there is no assortment, so the number of *other*
+cooperators in a focal individual's group is binomial,
+
+```math
+p_{i,m}(x) \;=\; \binom{m}{i}\, x^{i} (1-x)^{m-i}, \qquad m = n-1 .
+```
+
+Every member of a group with $i$ cooperators receives the benefit $b(i)$, scaled so that
+$b(0)=0$ and $b(n)=1$; each cooperator pays the cost $c$, so $c$ is a cost/benefit ratio.
+The expected fitness of a cooperator and of a defector are
+
+```math
+W_C(x) \;=\; \sum_{i=0}^{n-1} p_{i,n-1}(x)\, b(i+1) \;-\; c,
+\qquad
+W_D(x) \;=\; \sum_{i=0}^{n-1} p_{i,n-1}(x)\, b(i),
+```
+
+and the cooperator frequency follows the replicator equation
+
+```math
+\dot{x} \;=\; x(1-x)\,\beta(x),
+\qquad
+\beta(x) \;=\; W_C - W_D \;=\; \sum_{i=0}^{n-1} p_{i,n-1}(x)\,\Delta b_i \;-\; c,
+\qquad
+\Delta b_i = b(i+1) - b(i).
+```
+
+Rest points are $x=0$, $x=1$ and the roots of $\beta(x)=0$; an interior root is stable
+when $\beta$ changes sign from $+$ to $-$. With a **linear** benefit, $b(i)=i/n$, the
+gradient is constant, $\beta = 1/n - c$, so for $c > 1/n$ defectors always win (Hardin's
+Tragedy). With a **sigmoid** benefit, $\beta(x)$ is hump-shaped and can cross zero twice,
+giving an unstable threshold and a stable mixture of cooperators and defectors. The
+default nonlinear benefit is the normalised logistic (manuscript Box 1)
+
+```math
+b(i) \;=\; \frac{\ell(i) - \ell(0)}{\ell(n) - \ell(0)},
+\qquad
+\ell(i) \;=\; \frac{1}{1 + e^{\,s\,(h - i/n)}},
+```
+
+with inflection point $h$ (concave as $h \to 0$, convex as $h \to 1$) and steepness $s$
+(linear as $s \to 0$, a threshold at $k = hn$ as $s \to \infty$).
+
+**What experiments measure.** The mean fitness of a mixed population is the Bernstein
+polynomial of $b$, minus a linear cost term,
+
+```math
+\overline{W}(x) \;=\; x\,W_C + (1-x)\,W_D \;=\; \sum_{j=0}^{n} p_{j,n}(x)\, b(j) \;-\; c\,x ,
+```
+
+which is what growth of mixtures estimates (`fit_mean_fitness`). Because averaging smooths
+$b$, mean fitness alone barely separates $n$ from the steepness $s$, or $c$ from the
+curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all three.
+
+**Variants included.**
+
+* *Variable group size.* If each focal individual's group size $N$ is drawn from a
+  distribution $w_N$, the gradient is the average $\bar\beta(x) = \sum_N w_N\,\beta_N(x)$
+  (`wellmixed.gradient_variable_n`).
+* *Density dependence* (Károlyi & Scheuring). With $K$ sites and death rate $d$, a
+  fraction $1-d$ of sites is occupied at equilibrium and empty sites act like defectors,
+  so with $q$ the cooperator frequency among individuals the gradient is
+  $\beta\big(q(1-d)\big)$ and interior equilibria are $q^{\ast} = x^{\ast}/(1-d)$
+  (`wellmixed.density_dependent_equilibria`).
+* *Gore et al. (2009).* Their payoffs
+  $P_C = [\varepsilon + x(1-\varepsilon)]^{\alpha} - c$ and
+  $P_D = [x(1-\varepsilon)]^{\alpha}$ are exactly $b(i) = (i/n)^{\alpha}$ with
+  $n = 1/\varepsilon$, evaluated at the mean group composition (`gore2009`).
+* *Few founders* (Chuang et al. 2009). With groups founded by a Poisson number of
+  individuals of mean $\lambda$, group growth $w(p)$ and within-group change $\Delta p(p)$,
+  the global change is
+  $\Delta \bar p = \dfrac{\mathbb{E}\left[w(p)\,\big(p + \Delta p(p)\big)\right]}{\mathbb{E}\left[w(p)\right]} - \mathbb{E}[p]$
+  (`founders.global_change_poisson`).
+
 ## What the re-analyses show
 
 * **Mean fitness alone is not enough** (notebook 2, simulated data). Growth of mixtures
