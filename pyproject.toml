@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nlpgg"
+version = "0.1.0"
+description = "Nonlinear public goods games: dynamics, fitting to data, and diagnostics"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+  {name = "Marco Archetti"}, {name = "István Scheuring"}, {name = "Douglas W. Yu"},
+]
+dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "pandas>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest", "jupyter", "nbclient", "nbformat", "ipykernel"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

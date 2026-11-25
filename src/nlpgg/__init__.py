@@ -1,0 +1,12 @@
+"""nlpgg: nonlinear public goods games - dynamics, fitting and diagnostics.
+
+Companion code to Archetti, Scheuring & Yu, "A Primer on Nonlinear Public Goods".
+"""
+from . import benefits, dynamics, fit, gore2009
+from .benefits import make_benefit
+from .dynamics import (benefit_gradient, critical_cost, equilibria, gradient,
+                       mean_fitness, phase_table, stable_interior_equilibria)
+from .fit import (compare_models, conclusion_map, fit_benefit_curve, fit_mean_fitness,
+                  fit_type_fitness, profile_group_size)
+
+__version__ = "0.1.0"
