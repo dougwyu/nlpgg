@@ -15,6 +15,8 @@ well-mixed population, with no assortment and no enforcement. This package lets 
 * test the fit against the **linear (Hardin / N-person Prisoner's Dilemma) null model**;
 * report how the conclusion (Tragedy, stable coexistence, or fixation of cooperation)
   depends on group size and cost, which most datasets do not pin down;
+* simulate a genuinely well-mixed population with no demes (Károlyi & Scheuring 2024) and the effects
+  of variable group size and population density;
 * re-analyse published models, starting with Gore et al. (2009), within the same framework.
 
 ## Install
@@ -47,6 +49,7 @@ nlpgg.compare_models(nlpgg.fit_mean_fitness, x, growth, n=10, c=0.12)   # vs lin
 | `tutorials/01_nonlinear_pgg_basics.ipynb` | Linear vs sigmoid dynamics; effect of inflection and steepness; critical cost; (n, c) map (manuscript Fig. 2) |
 | `tutorials/02_fitting_mixed_population_data.ipynb` | Fitting mixture data; recovering parameters; linear null model; why mean fitness alone does not identify group size or cost (synthetic data) |
 | `tutorials/03_gore2009_reanalysis.ipynb` | Gore et al. (2009) yeast model is a nonlinear public goods game with n = 1/ε ≈ 100; mean-field vs full game |
+| `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: agent-based well-mixed model without demes reproduces the replicator dynamics; variable group size; density dependence and abrupt collapse of cooperation |
 
 ## Model
 

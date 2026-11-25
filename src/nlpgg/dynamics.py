@@ -92,6 +92,30 @@ class Equilibrium:
         return f"Equilibrium(x={self.x:.4f}, {'stable' if self.stable else 'unstable'})"
 
 
+def equilibria_of(grad_fn, grid: int = 2001) -> list[Equilibrium]:
+    """Rest points of dx/dt = x (1-x) g(x) for an arbitrary vectorised gradient ``g``.
+
+    Interior roots of g on (0, 1) are located on a grid and refined with Brent's
+    method; an interior root is stable when g changes sign from + to -.  x=0 is
+    stable if g(0) < 0 and x=1 is stable if g(1) > 0.
+    """
+    def f(z):
+        return float(np.atleast_1d(grad_fn(np.array([z])))[0])
+
+    xs = np.linspace(0.0, 1.0, grid)
+    g = np.asarray(grad_fn(xs), dtype=float)
+    out = [Equilibrium(0.0, bool(g[0] < 0))]
+    for k in range(1, grid - 2):
+        lo, hi = g[k], g[k + 1]
+        if lo == 0.0:
+            out.append(Equilibrium(float(xs[k]), bool(g[k - 1] > 0 > g[k + 1])))
+        elif lo * hi < 0:
+            r = brentq(f, xs[k], xs[k + 1], xtol=1e-12)
+            out.append(Equilibrium(float(r), bool(lo > 0 > hi)))
+    out.append(Equilibrium(1.0, bool(g[-1] > 0)))
+    return out
+
+
 def equilibria(b: BenefitFn, n: int, c: float, grid: int = 2001) -> list[Equilibrium]:
     """All rest points of the replicator dynamics, with their stability.
 
@@ -104,21 +128,7 @@ def equilibria(b: BenefitFn, n: int, c: float, grid: int = 2001) -> list[Equilib
     -------
     list of Equilibrium, sorted by x.
     """
-    def f(z):
-        return float(gradient(z, b, n, c)[0])
-
-    xs = np.linspace(0.0, 1.0, grid)
-    g = gradient(xs, b, n, c)
-    out = [Equilibrium(0.0, bool(g[0] < 0))]
-    for k in range(1, grid - 2):
-        lo, hi = g[k], g[k + 1]
-        if lo == 0.0:
-            out.append(Equilibrium(float(xs[k]), bool(g[k - 1] > 0 > g[k + 1])))
-        elif lo * hi < 0:
-            r = brentq(f, xs[k], xs[k + 1], xtol=1e-12)
-            out.append(Equilibrium(float(r), bool(lo > 0 > hi)))
-    out.append(Equilibrium(1.0, bool(g[-1] > 0)))
-    return out
+    return equilibria_of(lambda z: gradient(z, b, n, c), grid)
 
 
 def stable_interior_equilibria(b: BenefitFn, n: int, c: float) -> list[float]:

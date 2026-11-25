@@ -243,8 +243,114 @@ else:
 Gore et al. were right that the benefit is nonlinear and that this explains coexistence. Their framing differs from the primer's in labelling the mechanism a snowdrift game with a private benefit. In the public-goods framing, ε is simply 1/n, and the same model sits in the same family as the cancer-cell, bacterial and wolf examples, so it can be analysed with the same tools.""",
 ])
 
+# ---------------------------------------------------------------- 04
+nb4 = nb([
+"""md:# 4. No demes needed: the well-mixed model of Károlyi & Scheuring, group-size variation, and density
+
+Károlyi & Scheuring (2023 bioRxiv; 2024 *J Evol Biol* 37:451) answer the objection that randomly formed groups smuggle in group selection (manuscript Box 3). In their model there are **no demes**. Two focal individuals each play with N−1 *different* random neighbours, then one copies the other with the pairwise-comparison rule
+
+p<sub>ij</sub> = ½ + (s/2)(π<sub>j</sub> − π<sub>i</sub>)/Δπ.
+
+In the deterministic limit this gives exactly the replicator equation of the structured-deme model. This notebook
+
+1. checks that claim with the agent-based model,
+2. predicts the effect of **variable group size** (their Fig. 5, which they obtained by simulation only) from the replicator equation, and
+3. reproduces the **density-dependent** result: lower density raises the cooperator frequency until fixation, then cooperation collapses abruptly (their Fig. 7).
+
+Threshold game: the good (value 1) is produced if at least k of the N players cooperate; cooperators pay c.""",
+SETUP + "\nfrom nlpgg import wellmixed as wm\nimport pandas as pd",
+"""md:## 1. The agent-based model reproduces the replicator equilibria
+
+Parameters as in K&S: population K = 2000, selection strength s = 0.6, c = 0.1.""",
+"""rows = []
+for N, k in [(8, 1), (8, 3), (12, 4), (12, 6)]:
+    b = make_benefit("threshold", k=k)
+    eqs = dyn.equilibria(b, N, 0.1)
+    st = [e.x for e in eqs if e.stable and 0 < e.x < 1]
+    un = [e.x for e in eqs if not e.stable and 0 < e.x < 1]
+    sim = wm.simulate_pairwise(b, N, 0.1, x0=0.8, K=2000, s=0.6, generations=200, seed=N * 10 + k)
+    rows.append(dict(N=N, k=k, unstable=np.round(un, 3), stable_replicator=round(st[0], 3),
+                     stable_agent_based=round(sim.mean_last(100), 3)))
+pd.DataFrame(rows)""",
+"""b = make_benefit("threshold", k=3)
+for x0 in (0.05, 0.12, 0.5, 0.95):
+    r = wm.simulate_pairwise(b, 8, 0.1, x0=x0, K=2000, generations=150, seed=int(x0 * 100))
+    plt.plot(r.x, label=f"x0 = {x0}")
+for e in dyn.equilibria(b, 8, 0.1):
+    plt.axhline(e.x, ls="-" if e.stable else ":", color="grey", lw=0.8)
+plt.xlabel("generation"); plt.ylabel("cooperator frequency"); plt.title("N = 8, k = 3, c = 0.1")
+plt.legend(frameon=False);""",
+"""md:Starting below the unstable point (x ≈ 0.087) cooperators are lost; starting above it the population converges to the stable mixture (x ≈ 0.57) from both sides, with no group structure at all.
+
+## 2. Variable group size (K&S Fig. 5)
+
+Each focal's group size is drawn uniformly from N−l … N+l. Because each focal draws its own size independently, the expected gradient is the average of the fixed-size gradients, `wm.gradient_variable_n`. This predicts the non-monotonic pattern K&S found by simulation: for k = 1 more variance always helps cooperation; for k > 1 it helps until the smallest possible group (N − l) is smaller than k, and then it hurts.""",
+"""N, c = 12, 0.1
+ls = np.arange(0, 11)
+fig, ax = plt.subplots(1, 3, figsize=(12, 3.5), sharey=True)
+for a, k in zip(ax, (1, 4, 6)):
+    b = make_benefit("threshold", k=k)
+    det = []
+    for l in ls:
+        ns, w = wm.group_size_weights(N, l)
+        eqs = wm.equilibria_variable_n(b, c, ns, w)
+        st = [e.x for e in eqs if e.stable and 0 < e.x < 1]
+        det.append(st[-1] if st else (1.0 if eqs[-1].stable else 0.0))
+    a.plot(ls, det, "k-", label="replicator (averaged gradient)")
+    sims = [wm.simulate_pairwise(b, N, c, x0=0.7, l=int(l), generations=250, seed=int(l)).mean_last(100)
+            for l in ls[::2]]
+    a.plot(ls[::2], sims, "o", color="C1", label="agent-based (1 run)")
+    a.axvline(N - k + 0.5, ls=":", color="grey")
+    a.set_title(f"k = {k}"); a.set_xlabel("l  (group size uniform on N−l … N+l)")
+ax[0].set_ylabel("stable cooperator frequency"); ax[0].legend(frameon=False, fontsize=8)
+plt.tight_layout()""",
+"""md:The dotted line marks where N − l drops below k. The turning point K&S explained verbally falls out of the replicator equation directly; no simulation is needed to predict it.
+
+## 3. Density dependence (K&S Fig. 7)
+
+With K sites and death rate d, the population settles at K(1−d) individuals whatever the strategy mix (K&S Eq. 17). Empty sites contribute nothing, like defectors, so a neighbouring site holds a cooperator with probability q(1−d), where q is the cooperator frequency among individuals. Equilibria in q are therefore x*/(1−d).
+
+The parameters are those of K&S Fig. 7: N = 8 and c = 0.2.""",
+"""N, c = 8, 0.2
+ds = np.linspace(0, 0.95, 191)
+d_sim = [0.1, 0.3, 0.5, 0.65, 0.75, 0.85]
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.6), sharey=True)
+for a, k in zip(ax, (1, 4)):
+    b = make_benefit("threshold", k=k)
+    a.plot(ds, [wm.density_dependent_outcome(b, N, c, d, q0=0.9) for d in ds], "k-",
+           label="replicator, start q0 = 0.9")
+    sims = [wm.simulate_density_dependent(b, N, c, d, K=2000, generations=500, q0=0.9,
+                                          seed=int(100 * d)).mean_last(100) for d in d_sim]
+    a.plot(d_sim, sims, "s", color="C1", label="agent-based (K = 2000)")
+    crit = wm.critical_death_rates(b, N, c)
+    for v in crit.values():
+        if v is not None:
+            a.axvline(v, ls=":", color="grey")
+    a.set_title(f"k = {k}"); a.set_xlabel("death rate d (lower density →)")
+    print(f"k = {k}:", {key: (round(v, 3) if v is not None else None) for key, v in crit.items()})
+ax[0].set_ylabel("cooperator frequency among individuals"); ax[0].legend(frameon=False, fontsize=8)
+plt.tight_layout()""",
+"""md:For k = 1 cooperation rises as density falls and then fixes. For k > 1 it rises, fixes once d passes `d_fix = 1 − x_s`, and then **collapses abruptly**, the density below which k cooperators can no longer reliably meet. This is the regime shift K&S propose as testable in microbial populations.
+
+The collapse point depends on the starting state. `d_collapse = 1 − x_u` is where even an all-cooperator population falls below the unstable point. A population starting at q0 = 0.9 collapses slightly earlier, where 0.9(1 − d) < x_u (d ≈ 0.70 here).
+
+The population really does sit at K(1−d) in the simulation. The cooperator frequency fluctuates around the prediction (finite-population drift; across replicate runs the long-run mean is within about 0.01 of it):""",
+"""b = make_benefit("threshold", k=4)
+r = wm.simulate_density_dependent(b, 8, 0.2, d=0.3, K=2000, generations=800, q0=0.9, seed=0)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.2))
+ax[0].plot(r.n); ax[0].axhline(2000 * (1 - 0.3), ls=":", color="grey"); ax[0].set_ylabel("population size")
+ax[1].plot(r.x); ax[1].axhline(wm.density_dependent_outcome(b, 8, 0.2, 0.3, q0=0.9), ls=":", color="grey")
+ax[1].set_ylabel("cooperator frequency")
+for a in ax: a.set_xlabel("generation")
+plt.tight_layout()""",
+"""md:### Implementation note
+
+Each simulated generation is synchronous: comparisons use the population at the start of the generation, offspring settle in sites that were empty at the start, and only that starting cohort is exposed to death. This gives the expected change n(1 − n/K) − dn of K&S Eq. 17. If newborns could also die in their birth generation, the discrete-time equilibrium would be K(1−2d)/(1−d), and the population would go extinct for d ≥ 0.5, contrary to K&S Fig. 6B (d = 0.73).""",
+])
+
 for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("02_fitting_mixed_population_data.ipynb", nb2),
-                   ("03_gore2009_reanalysis.ipynb", nb3)]:
+                   ("03_gore2009_reanalysis.ipynb", nb3),
+                   ("04_wellmixed_karolyi_scheuring.ipynb", nb4)]:
     nbf.write(book, OUT / name)
 print("written to", OUT)
