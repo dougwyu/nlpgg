@@ -104,3 +104,25 @@ def test_conclusion_map_shape_and_values():
     assert m["outcome"].shape == (2, 3)
     assert m["outcome"][1, 2] == 0   # very high cost: Tragedy
     assert m["outcome"][1, 1] == 1   # Fig. 2 parameters: coexistence
+
+
+def test_founders_no_effect_when_growth_flat():
+    from nlpgg import founders
+    # equal growth everywhere: global change = mean within-group change
+    v = founders.global_change_poisson(lambda q: np.ones_like(q), lambda q: -0.1 * q * (1 - q), 3.0)
+    assert v < 0
+
+
+def test_founders_simpson_paradox():
+    from nlpgg import founders
+    # producers lose within groups but high-p groups grow much more
+    small = founders.global_change_poisson(lambda q: 0.1 + q, lambda q: -0.03 * q * (1 - q), 2.0)
+    large = founders.global_change_poisson(lambda q: 0.1 + q, lambda q: -0.03 * q * (1 - q), 200.0)
+    assert small > 0 > large
+
+
+def test_gore_glucose_reduces_cooperation():
+    x0 = gore2009.equilibrium(c=0.01, g=0.0)
+    x1 = gore2009.equilibrium(c=0.01, g=1e-3)
+    assert x1 < x0
+    assert gore2009.equilibrium(c=0.01, model="full") > 0

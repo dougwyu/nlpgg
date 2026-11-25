@@ -1,0 +1,10 @@
+histidine_X,strain,growth_rate_per_hr,lo,hi,source
+1,cheater,0.5043,0.4947,0.5140,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.02,cheater,0.5662,0.5642,0.5681,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.005,cheater,0.4971,0.4957,0.4985,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+1,cooperator,0.5333,0.5145,0.5521,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.2,cooperator,0.4942,0.4440,0.5443,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.05,cooperator,0.4299,0.3948,0.4650,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.02,cooperator,0.2503,0.2354,0.2653,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.01,cooperator,0.1593,0.1380,0.1807,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."
+0.005,cooperator,0.2098,0.1954,0.2242,"Gore et al. 2009 Nature, Supplementary Fig. 6; vector-extracted; 2% glucose; error bars = s.e.m."

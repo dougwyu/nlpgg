@@ -224,23 +224,75 @@ As ε → 0 (n → ∞) a cooperator's own share of the good vanishes and the co
     bb, nn = gore.nlpgg_equivalent(eps=eps)
     print(f"eps = {eps:<6} n = {nn:<5} Gore x* = {gore.equilibrium(eps=eps, c=0.02):.4f}   "
           f"full NLPGG x* = {dyn.stable_interior_equilibria(bb, nn, 0.02)[0]:.4f}")""",
-"""md:## Using Gore's data
+"""md:## Confronting the model with Gore et al.'s data
 
-Gore et al. (Fig. 3) report equilibrium cooperator fractions at several histidine concentrations. Given those fractions (digitised from the figure into `data/templates/gore2009_equilibria_template.csv`), `cost_from_equilibrium` infers the implied cost at each histidine level under either model, which can then be compared with the independently measured growth-rate cost.
+Three datasets from the paper's Supplementary Information were extracted from the vector graphics in the PDF (exact plotted coordinates, not hand-digitised):
 
-> No Gore data are bundled here. The cell below runs only when the CSV has been filled in.""",
-"""from pathlib import Path
-f = Path("../data/gore2009_equilibria.csv")
-if f.exists():
-    df = pd.read_csv(f)
-    df["c_implied_gore"] = [gore.cost_from_equilibrium(v) for v in df.x_eq]
-    df["c_implied_nlpgg"] = [float(dyn.benefit_gradient(v, b, n)[0]) for v in df.x_eq]
-    display(df)
-else:
-    print("Fill in data/templates/gore2009_equilibria_template.csv and save it as data/gore2009_equilibria.csv")""",
+* `data/gore2009/equilibria_supfig12.csv`: equilibrium cooperator fraction for 6 histidine levels × 7 glucose concentrations (SI Fig. 12; ± s.e.m.; *extinct* = f < 3×10⁻⁵);
+* `data/gore2009/growth_vs_histidine_supfig6.csv`: growth of each strain against histidine, in 2% glucose (SI Fig. 6). This gives the imposed cost of cooperation, c<sub>his</sub> = 1 − r<sub>C</sub>/r<sub>D</sub>;
+* the invertase cost, a ~2.5% growth deficit (SI Fig. 5), is added to every condition.
+
+Glucose in the medium enters as g = (glucose % + 0.0001% background)/G₀, where G₀, the glucose concentration equivalent to complete hydrolysis, is unknown (Gore SI Fig. 11).""",
+"""eq = pd.read_csv("../data/gore2009/equilibria_supfig12.csv")
+growth = pd.read_csv("../data/gore2009/growth_vs_histidine_supfig6.csv")
+chis = gore.histidine_costs(growth)
+print("histidine cost c_his by histidine level:", {k: round(v, 3) for k, v in chis.items()})
+fig, ax = plt.subplots(figsize=(6, 4))
+for h, d in eq.groupby("histidine_X", sort=False):
+    ok = d[d.extinct == 0]
+    l, = ax.semilogy(ok.glucose_pct, ok.f_eq, "o-", label=f"{h}X his")
+    ext = d[d.extinct == 1]
+    ax.semilogy(ext.glucose_pct, np.full(len(ext), 1e-5), "x", color=l.get_color())
+ax.set_xlabel("glucose (%)"); ax.set_ylabel("equilibrium cooperator fraction")
+ax.set_title("Gore et al. 2009, SI Fig. 12 (x = extinct)"); ax.legend(frameon=False, fontsize=8);""",
+"""md:### Test 1: published parameters, measured costs, no free parameters except G₀
+
+With ε = 0.01, α = 0.15 and the costs measured in SI Fig. 6, the model predicts far too little cooperation. At glucose 0 it under-predicts the cooperator fraction by about 2× at 1X histidine and by 20–90× at 0.2X and 0.05X. It also predicts extinction at the three lowest histidine levels, where coexistence was observed.""",
+"""rows = []
+for h in sorted(chis, reverse=True):
+    c = gore.INVERTASE_COST + chis[h]
+    obs = eq[(eq.histidine_X == h) & (eq.glucose_pct == 0)].f_eq.iloc[0]
+    rows.append(dict(histidine_X=h, cost=round(c, 3), observed=obs,
+                     predicted=gore.equilibrium(c=c, g=gore.GLUCOSE_BACKGROUND)))
+pd.DataFrame(rows)""",
+"""md:### Test 2: what parameters do the data want?
+
+Fit ε, α, G₀ and a scale factor κ on the histidine cost (c = 0.025 + κ c<sub>his</sub>) by minimising the squared log₁₀ error over all 42 conditions (extinct conditions count only if the prediction is above the detection limit). Compare:
+
+* Gore's mean-field model;
+* the full random-group game with n = 1/ε;
+* a **linear** benefit (α = 1), the Hardin/NPD null model;
+* κ fixed at 1 (costs exactly as measured in SI Fig. 6).""",
+"""fits = {}
+fits["mean-field"] = gore.fit_equilibria(eq, chis, x0=[-2, 0.16, 0.17, 0.4])
+fits["full game, n = 1/eps"] = gore.fit_equilibria(eq, chis, model="full", x0=list(fits["mean-field"][0].values()))
+fits["linear benefit (alpha = 1)"] = gore.fit_equilibria(eq, chis, fixed=dict(alpha=1.0), x0=[-1.5, 1, 0.01, -1])
+fits["measured cost (kappa = 1)"] = gore.fit_equilibria(eq, chis, fixed=dict(kappa=1.0), x0=[-1.5, 0.15, 1, 0.6])
+summary = pd.DataFrame([dict(model=k, misfit=round(L, 1), eps=round(10 ** v["log10_eps"], 4),
+                             n_eff=round(10 ** -v["log10_eps"]), alpha=round(v["alpha"], 3),
+                             kappa=round(v["kappa"], 3), G0_pct=round(10 ** v["log10_G0"], 2))
+                        for k, (v, L) in fits.items()])
+summary""",
+"""best = fits["mean-field"][0]
+eq["predicted"] = gore.predict_equilibria(eq, chis, *best.values())
+fig, ax = plt.subplots(figsize=(6, 4))
+for h, d in eq.groupby("histidine_X", sort=False):
+    ok = d[d.extinct == 0]
+    l, = ax.semilogy(ok.glucose_pct, ok.f_eq, "o", label=f"{h}X")
+    ax.semilogy(d.glucose_pct, np.maximum(d.predicted, 1e-6), "-", color=l.get_color())
+ax.set_ylim(1e-6, 1); ax.set_xlabel("glucose (%)"); ax.set_ylabel("cooperator fraction")
+ax.set_title("data (points) vs best-fitting mean-field model (lines)"); ax.legend(frameon=False, fontsize=8);""",
+"""md:### What the data say
+
+* A **linear** benefit cannot fit these data (misfit ~15× larger). With α = 1 the gradient no longer depends on x, so there is no interior equilibrium at all: either cooperators fix or they go extinct. The nonlinearity is essential, as Gore et al. argued.
+* With the cost scale free, the best fit recovers **Gore et al.'s own parameters**: ε ≈ 0.01 (so n<sub>eff</sub> ≈ 100) and α ≈ 0.15. The two independent measurements agree.
+* But the fit requires the histidine cost that acts during competition in sucrose to be only ~1/6 of the cost measured for growth in 2% glucose (κ ≈ 0.17). With costs as measured, the model fails badly.
+* Even the best fit is quantitatively poor: it misses by about an order of magnitude at high histidine (60% cooperators observed at 1X), and its response to added glucose is much flatter than observed. The full random-group game does not fit better than Gore's mean-field shortcut.
+
+So the qualitative claims hold (coexistence, decline with cost and with glucose, an extinction boundary), but the one-parameter power-law model does not explain the magnitudes. Candidates include a cost that depends on growth conditions, the density dependence of growth on sucrose (Gore SI Fig. 2; compare the density effects in notebook 4), and a benefit function that is not a pure power law.""",
 """md:## Reading
 
-Gore et al. were right that the benefit is nonlinear and that this explains coexistence. Their framing differs from the primer's in labelling the mechanism a snowdrift game with a private benefit. In the public-goods framing, ε is simply 1/n, and the same model sits in the same family as the cancer-cell, bacterial and wolf examples, so it can be analysed with the same tools.""",
+Gore et al. were right that the benefit is nonlinear and that this explains coexistence, and their measured ε and α are consistent with their equilibrium data. Their framing differs from the primer's in calling the mechanism a snowdrift game with a private benefit. In the public-goods framing, ε is simply 1/n, and the same model sits in the same family as the cancer-cell, bacterial and wolf examples, so it can be analysed with the same tools. Their data also show the limits of that model.""",
 ])
 
 # ---------------------------------------------------------------- 04
@@ -348,9 +400,87 @@ plt.tight_layout()""",
 Each simulated generation is synchronous: comparisons use the population at the start of the generation, offspring settle in sites that were empty at the start, and only that starting cohort is exposed to death. This gives the expected change n(1 − n/K) − dn of K&S Eq. 17. If newborns could also die in their birth generation, the discrete-time equilibrium would be K(1−2d)/(1−d), and the population would go extinct for d ≥ 0.5, contrary to K&S Fig. 6B (d = 0.73).""",
 ])
 
+# ---------------------------------------------------------------- 05
+nb5 = nb([
+"""md:# 5. Chuang, Rivoire & Leibler (2009, 2010): Simpson's paradox and a saturating benefit
+
+Chuang et al. built a synthetic *E. coli* system: producers make an autoinducer that induces chloramphenicol (Cm) resistance in everyone, and nonproducers do not. Two datasets, extracted from the vector graphics in the PDFs, are bundled:
+
+* `data/chuang2009_fig2a_subpopulations.csv`: 21 trials × 13 mixtures; initial producer fraction p<sub>i</sub>, normalised growth w<sub>i</sub> and final fraction p′<sub>i</sub> (2009 Fig. 2A); plus `chuang2009_fig3a_global_change.csv` (Fig. 3A);
+* `data/chuang2010_growth_vs_autoinducer_fig3b.csv`: growth of nonproducers against autoinducer concentration, for control and "extra rhlR" strains at three Cm levels (2010 Fig. 3B).""",
+SETUP + "\nimport pandas as pd\nfrom nlpgg import founders",
+"""md:## 2009: producers lose inside every group
+
+Within each mixture (a single well-mixed culture, i.e. one very large group) the producer fraction falls: Δp<sub>i</sub> < 0 everywhere. This is point 1 of the primer's intuitive explanation.""",
+"""d = pd.read_csv("../data/chuang2009_fig2a_subpopulations.csv")
+d["dp"] = d.p_final - d.p_initial
+inner = d[(d.p_initial > 0.05) & (d.p_initial < 0.95)]
+print(f"{len(d)} subpopulations; within-group change < 0 in {np.mean(inner.dp < 0):.0%} of mixed ones; median dp = {inner.dp.median():.3f}")
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.6))
+ax[0].scatter(d.p_initial, d.growth_w, s=8, c=d.trial, cmap="tab20")
+ax[0].set_xlabel("initial producer fraction p"); ax[0].set_ylabel("growth w (normalised)")
+ax[1].scatter(d.p_initial, d.dp, s=8, c=d.trial, cmap="tab20"); ax[1].axhline(0, color="grey", lw=0.8)
+ax[1].set_xlabel("initial producer fraction p"); ax[1].set_ylabel("within-group change dp")
+plt.tight_layout()""",
+"""md:## How nonlinear is the benefit?
+
+Fit the growth of mixtures against producer fraction. A single culture is one large group, so its growth traces the benefit curve directly (`fit_benefit_curve` with a large n).""",
+"""n = 100
+ranked = nlpgg.compare_models(nlpgg.fit_benefit_curve, d.p_initial * n, d.growth_w, n=n,
+                              kinds=("linear", "power", "logistic"))
+for kind, f, dA in ranked:
+    print(f"{kind:9s} ΔAIC = {dA:6.1f}  ", {k: round(v, 3) for k, v in f.params.items()})
+best = ranked[0][1]
+xs = np.linspace(0, 1, 200)
+plt.scatter(d.p_initial, d.growth_w, s=6, color="grey")
+for kind, f, _ in ranked:
+    plt.plot(xs, f.params["y0"] + f.params["A"] * f.benefit(xs * n, n), label=kind)
+plt.xlabel("producer fraction p"); plt.ylabel("growth w"); plt.legend(frameon=False);""",
+"""md:The benefit is only weakly sigmoid (shallow steepness): statistically better than linear, but close to it. With one large group and a near-linear benefit, the theory predicts that producers decline, and they do.
+
+## Simpson's paradox: random small groups
+
+Producers increased globally only when cultures were founded by a few cells (Poisson mean λ). That is the random-group model with random group size. Using only the Fig. 2A curves, a smooth fit of w(p) and of the within-group change dp(p), `founders.global_change_poisson` predicts the global change for each λ **with no free parameters**, which can be compared with Fig. 3A.""",
+"""W = lambda q: best.params["y0"] + best.params["A"] * best.benefit(q * n, n)
+X = np.c_[d.p_initial * (1 - d.p_initial), d.p_initial ** 2 * (1 - d.p_initial)]
+coef, *_ = np.linalg.lstsq(X, d.dp, rcond=None)
+DP = lambda q: q * (1 - q) * (coef[0] + coef[1] * q)
+g = pd.read_csv("../data/chuang2009_fig3a_global_change.csv")
+g["predicted"] = [founders.global_change_poisson(W, DP, lam, p0=0.5) for lam in g.poisson_mean_lambda]
+display(g[["poisson_mean_lambda", "delta_p_global", "predicted"]].round(3))
+plt.semilogx(g.poisson_mean_lambda, g.delta_p_global, "o", label="observed (Fig. 3A)")
+lams = np.logspace(np.log10(1.5), np.log10(300), 60)
+plt.semilogx(lams, [founders.global_change_poisson(W, DP, l) for l in lams], "-", label="predicted from Fig. 2A")
+plt.axhline(0, color="grey", lw=0.8); plt.xlabel("mean founders per group, λ"); plt.ylabel("global change in producers")
+plt.legend(frameon=False);""",
+"""md:The prediction has the right shape: a large gain with few founders, a sign change near λ ≈ 10–20, and a loss with many. It underestimates the magnitude, plausibly because the real founding compositions (insets of Fig. 3A) were more variable than the binomial 50:50 draw assumed here.
+
+**Note for the primer.** Chuang et al. 2009 show Simpson's paradox with a near-linear benefit and very small founding groups. Producers rose towards fixation (>95%, their Fig. 3B), not to a stable mixture. The paper is a clean demonstration that random group formation without assortment can favour producers (Box 1 intuition, points 1–4). It is not evidence of a sigmoid benefit or of stable coexistence.
+
+## 2010: a saturating benefit reverses selection
+
+In the 2010 paper the nonproducers were made more sensitive to the autoinducer ("extra rhlR"). The growth response to autoinducer is the benefit function expressed in signal units. Fit a Hill curve to each strain and Cm level:""",
+"""from scipy.optimize import curve_fit
+r = pd.read_csv("../data/chuang2010_growth_vs_autoinducer_fig3b.csv")
+hill = lambda L, y0, A, l50, h: y0 + A / (1 + 10 ** (h * (l50 - L)))
+rows = []
+fig, ax = plt.subplots(figsize=(6, 4))
+for (strain, cm), q in r.groupby(["strain", "Cm_ug_per_ml"]):
+    L = np.log10(q.autoinducer_M); y = q.growth_rate_per_min * 1e3
+    p, _ = curve_fit(hill, L, y, p0=[y.min(), np.ptp(y), -6, 1], maxfev=20000)
+    rows.append(dict(strain=strain, Cm=cm, EC50_M=f"{10 ** p[2]:.1e}", hill_n=round(p[3], 2)))
+    l, = ax.semilogx(q.autoinducer_M, y, "o" if strain == "extra_rhlR" else "s", ms=4)
+    Ls = np.linspace(-9, -4, 200); ax.semilogx(10 ** Ls, hill(Ls, *p), "-", color=l.get_color(), lw=0.8)
+ax.axvspan(3e-7, 3e-5, color="m", alpha=0.08, label="range experienced (2010 Fig. 3B box)")
+ax.set_xlabel("autoinducer (M)"); ax.set_ylabel("growth rate (×10⁻³ /min)"); ax.legend(frameon=False, fontsize=8)
+pd.DataFrame(rows)""",
+"""md:Both strains respond roughly hyperbolically (Hill n ≈ 1), but the extra-rhlR half-saturation point is 50–100× lower. Over the autoinducer range cells actually experienced (shaded), the extra-rhlR benefit is already saturated: a strongly **concave** benefit (inflection h → 0). The control benefit is still rising almost linearly. In one large group a saturated benefit gives cooperators no advantage, and indeed the 2010 paper found that producers then declined globally even under the dilution protocol (their Fig. 2C). The *shape* of the benefit function, not relatedness alone, decided the direction of selection. That is the primer's central point, here demonstrated by deliberately engineering the shape.""",
+])
+
 for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("02_fitting_mixed_population_data.ipynb", nb2),
                    ("03_gore2009_reanalysis.ipynb", nb3),
-                   ("04_wellmixed_karolyi_scheuring.ipynb", nb4)]:
+                   ("04_wellmixed_karolyi_scheuring.ipynb", nb4),
+                   ("05_chuang_simpson_and_saturation.ipynb", nb5)]:
     nbf.write(book, OUT / name)
 print("written to", OUT)
