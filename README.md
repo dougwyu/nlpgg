@@ -1,46 +1,84 @@
 # nlpgg — nonlinear public goods games
 
-Companion code to Archetti, Scheuring & Yu, *A Primer on Nonlinear Public Goods*.
+Companion code to Archetti, Scheuring & Yu, *A Primer on Nonlinear Public Goods* (in preparation).
 
 Public goods in biology are almost never linear in the number of contributors. With a
 nonlinear (e.g. sigmoid) benefit, cooperators and defectors can coexist stably in a
-well-mixed population, with no assortment and no enforcement. This package lets you
+well-mixed population, with no assortment and no enforcement. This package turns that
+argument into tools that you can apply to your own system:
 
 * compute the replicator dynamics of public goods games in randomly formed groups of size
   *n* for any benefit function (linear, sigmoid, threshold, power, double sigmoid), with
-  equilibria, their stability, and critical costs;
+  equilibria, their stability and critical costs;
 * **fit the benefit function to data**: growth of mixed populations, cooperator and
   defector fitness measured separately, or benefit measured against the number of
   cooperators;
-* test the fit against the **linear (Hardin / N-person Prisoner's Dilemma) null model**;
+* test every fit against the **linear (Hardin / N-person Prisoner's Dilemma) null model**,
+  so the tool can also tell you when your data do *not* support a nonlinear public good;
 * report how the conclusion (Tragedy, stable coexistence, or fixation of cooperation)
   depends on group size and cost, which most datasets do not pin down;
-* simulate a genuinely well-mixed population with no demes (Károlyi & Scheuring 2024) and the effects
-  of variable group size and population density;
-* re-analyse published models, starting with Gore et al. (2009), within the same framework.
+* simulate a genuinely well-mixed population with no demes (Károlyi & Scheuring 2024),
+  with variable group size and population density;
+* predict the global outcome when groups are founded by a few random individuals
+  (Simpson's paradox);
+* re-analyse published experiments: Gore et al. (2009) and Chuang et al. (2009, 2010)
+  are included, with their data.
+
+> **Status:** work in progress, private until the primer is submitted.
 
 ## Install
 
 ```bash
+git clone https://github.com/dougwyu/nlpgg && cd nlpgg
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q
+pytest -q            # 22 tests
 ```
+
+Requires Python ≥ 3.10, numpy, scipy, matplotlib and pandas.
 
 ## Quick start
 
 ```python
-import numpy as np, nlpgg
+import nlpgg
 from nlpgg.benefits import make_benefit
 
-b = make_benefit("logistic", h=0.5, s=10)          # manuscript Box 1, Eqs. 8-9
-print(nlpgg.equilibria(b, n=10, c=0.15))           # x=0 stable, 0.36 unstable, 0.64 stable, x=1 unstable
+# Dynamics (manuscript Box 1, Eqs. 8-9)
+b = make_benefit("logistic", h=0.5, s=10)
+print(nlpgg.equilibria(b, n=10, c=0.15))
+# x=0 stable, 0.36 unstable, 0.64 stable (coexistence), x=1 unstable
+print(nlpgg.critical_cost(b, n=10))         # highest cost at which cooperation can persist
 
-# fit growth of mixed populations (x = producer fraction)
+# Fit growth of mixed populations (x = producer fraction) and compare with the linear null
 fit = nlpgg.fit_mean_fitness(x, growth, n=10, c=0.12)
 print(fit.summary())
-nlpgg.compare_models(nlpgg.fit_mean_fitness, x, growth, n=10, c=0.12)   # vs linear null
+nlpgg.compare_models(nlpgg.fit_mean_fitness, x, growth, n=10, c=0.12)
+
+# Better: cooperator and defector fitness measured separately (identifies the cost)
+fit = nlpgg.fit_type_fitness(x, w_coop, w_def, n=10)
+
+# How robust is the conclusion to the unknown group size and cost?
+m = nlpgg.conclusion_map(ns=(3, 5, 10, 20, 40), fit_fn=nlpgg.fit_mean_fitness,
+                         fit_args=(x, growth), fit_kwargs=dict(c=0.12))
+
+# Well-mixed agent-based model with no demes (Károlyi & Scheuring)
+from nlpgg import wellmixed
+b = make_benefit("threshold", k=3)
+sim = wellmixed.simulate_pairwise(b, N=8, c=0.1, x0=0.7, K=2000, s=0.6)
+print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibrium
 ```
+
+## Package layout
+
+| module | content |
+|---|---|
+| `nlpgg.benefits` | benefit functions b(i): linear, logistic (normalised, as in the manuscript), threshold, power, double logistic |
+| `nlpgg.dynamics` | W_C, W_D, mean fitness, gradient of selection, equilibria and stability, critical cost, cost scans, integration |
+| `nlpgg.fit` | fitting to three kinds of data, AIC comparison with the linear null model, group-size profiles, (n, c) conclusion maps |
+| `nlpgg.wellmixed` | Károlyi & Scheuring: pairwise-comparison agent-based model, variable group size, density dependence |
+| `nlpgg.founders` | groups founded by a Poisson number of individuals (Simpson's paradox) |
+| `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
+| `nlpgg.plotting` | figures in the style of manuscript Figs. 2 and 3 |
 
 ## Tutorials
 
@@ -48,33 +86,140 @@ nlpgg.compare_models(nlpgg.fit_mean_fitness, x, growth, n=10, c=0.12)   # vs lin
 |---|---|
 | `tutorials/01_nonlinear_pgg_basics.ipynb` | Linear vs sigmoid dynamics; effect of inflection and steepness; critical cost; (n, c) map (manuscript Fig. 2) |
 | `tutorials/02_fitting_mixed_population_data.ipynb` | Fitting mixture data; recovering parameters; linear null model; why mean fitness alone does not identify group size or cost (synthetic data) |
-| `tutorials/03_gore2009_reanalysis.ipynb` | Gore et al. (2009) yeast model is a nonlinear public goods game with n = 1/ε ≈ 100; mean-field vs full game; test against their equilibrium data (6 histidine × 7 glucose levels) |
-| `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: agent-based well-mixed model without demes reproduces the replicator dynamics; variable group size; density dependence and abrupt collapse of cooperation |
+| `tutorials/03_gore2009_reanalysis.ipynb` | Gore et al. (2009): their yeast model is a nonlinear public goods game with n = 1/ε ≈ 100; mean-field vs full game; test against their equilibrium data |
+| `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 
 ## Model
 
-A large population with cooperator frequency *x* is split at random into groups of *n*.
-Members of a group with *i* cooperators each get *b(i)* (maximum 1); cooperators pay *c*.
+A large, well-mixed population has a fraction $x$ of cooperators. It is split at random
+into groups of $n$ individuals; there is no assortment, so the number of *other*
+cooperators in a focal individual's group is binomial,
 
-* W_C(x) = Σ p<sub>i,n−1</sub>(x) b(i+1) − c, W_D(x) = Σ p<sub>i,n−1</sub>(x) b(i)
-* gradient of selection β(x) = W_C − W_D; dx/dt = x(1−x)β(x)
-* mean fitness of a mixture W̄(x) = Σ p<sub>j,n</sub>(x) b(j) − c x (a Bernstein polynomial of b), which is what
-  mixture-growth experiments estimate.
+```math
+p_{i,m}(x) \;=\; \binom{m}{i}\, x^{i} (1-x)^{m-i}, \qquad m = n-1 .
+```
+
+Every member of a group with $i$ cooperators receives the benefit $b(i)$, scaled so that
+$b(0)=0$ and $b(n)=1$; each cooperator pays the cost $c$, so $c$ is a cost/benefit ratio.
+The expected fitness of a cooperator and of a defector are
+
+```math
+W_C(x) \;=\; \sum_{i=0}^{n-1} p_{i,n-1}(x)\, b(i+1) \;-\; c,
+\qquad
+W_D(x) \;=\; \sum_{i=0}^{n-1} p_{i,n-1}(x)\, b(i),
+```
+
+and the cooperator frequency follows the replicator equation
+
+```math
+\dot{x} \;=\; x(1-x)\,\beta(x),
+\qquad
+\beta(x) \;=\; W_C - W_D \;=\; \sum_{i=0}^{n-1} p_{i,n-1}(x)\,\Delta b_i \;-\; c,
+\qquad
+\Delta b_i = b(i+1) - b(i).
+```
+
+Rest points are $x=0$, $x=1$ and the roots of $\beta(x)=0$; an interior root is stable
+when $\beta$ changes sign from $+$ to $-$. With a **linear** benefit, $b(i)=i/n$, the
+gradient is constant, $\beta = 1/n - c$, so for $c > 1/n$ defectors always win (Hardin's
+Tragedy). With a **sigmoid** benefit, $\beta(x)$ is hump-shaped and can cross zero twice,
+giving an unstable threshold and a stable mixture of cooperators and defectors. The
+default nonlinear benefit is the normalised logistic (manuscript Box 1)
+
+```math
+b(i) \;=\; \frac{\ell(i) - \ell(0)}{\ell(n) - \ell(0)},
+\qquad
+\ell(i) \;=\; \frac{1}{1 + e^{\,s\,(h - i/n)}},
+```
+
+with inflection point $h$ (concave as $h \to 0$, convex as $h \to 1$) and steepness $s$
+(linear as $s \to 0$, a threshold at $k = hn$ as $s \to \infty$).
+
+**What experiments measure.** The mean fitness of a mixed population is the Bernstein
+polynomial of $b$, minus a linear cost term,
+
+```math
+\overline{W}(x) \;=\; x\,W_C + (1-x)\,W_D \;=\; \sum_{j=0}^{n} p_{j,n}(x)\, b(j) \;-\; c\,x ,
+```
+
+which is what growth of mixtures estimates (`fit_mean_fitness`). Because averaging smooths
+$b$, mean fitness alone barely separates $n$ from the steepness $s$, or $c$ from the
+curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all three.
+
+**Variants included.**
+
+* *Variable group size.* If each focal individual's group size $N$ is drawn from a
+  distribution $w_N$, the gradient is the average $\bar\beta(x) = \sum_N w_N\,\beta_N(x)$
+  (`wellmixed.gradient_variable_n`).
+* *Density dependence* (Károlyi & Scheuring). With $K$ sites and death rate $d$, a
+  fraction $1-d$ of sites is occupied at equilibrium and empty sites act like defectors,
+  so with $q$ the cooperator frequency among individuals the gradient is
+  $\beta\big(q(1-d)\big)$ and interior equilibria are $q^{\ast} = x^{\ast}/(1-d)$
+  (`wellmixed.density_dependent_equilibria`).
+* *Gore et al. (2009).* Their payoffs
+  $P_C = [\varepsilon + x(1-\varepsilon)]^{\alpha} - c$ and
+  $P_D = [x(1-\varepsilon)]^{\alpha}$ are exactly $b(i) = (i/n)^{\alpha}$ with
+  $n = 1/\varepsilon$, evaluated at the mean group composition (`gore2009`).
+* *Few founders* (Chuang et al. 2009). With groups founded by a Poisson number of
+  individuals of mean $\lambda$, group growth $w(p)$ and within-group change $\Delta p(p)$,
+  the global change is
+  $\Delta \bar p = \dfrac{\mathbb{E}\left[w(p)\,\big(p + \Delta p(p)\big)\right]}{\mathbb{E}\left[w(p)\right]} - \mathbb{E}[p]$
+  (`founders.global_change_poisson`).
+
+## What the re-analyses show
+
+* **Mean fitness alone is not enough** (notebook 2, simulated data). Growth of mixtures
+  rarely identifies group size or cost, and a wrong group size can flip the conclusion
+  from coexistence to Tragedy. Measuring cooperator and defector fitness separately
+  recovers all parameters.
+* **Gore et al. 2009** (notebook 3). Their snowdrift model is exactly a nonlinear public
+  goods game with b(i) = (i/n)^α and n = 1/ε, evaluated at the mean group composition; the
+  "private benefit" ε is a cooperator's 1/n share of its own contribution. Against their
+  42 equilibrium measurements, a linear benefit fails. With the cost scale free, the fit
+  recovers their published ε ≈ 0.01 and α ≈ 0.15, but only if the histidine cost acting
+  in competition is about 1/6 of the cost they measured. Even then the model misses the
+  magnitudes at high histidine by about 10×.
+* **Károlyi & Scheuring** (notebook 4). A population with no groups at all reproduces the
+  replicator equilibria. The effect of variable group size, previously found by
+  simulation only, follows directly from the replicator equation.
+* **Chuang et al. 2009–2010** (notebook 5). Producers lose inside every mixture, and
+  growth is only weakly sigmoid; their global increase is Simpson's paradox in small
+  founding groups, and it is predicted in shape from the group-level data. Making
+  nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
+  explains why selection reversed.
 
 ## Data
 
-See `data/README.md` for CSV templates and a list of candidate published datasets.
+Published datasets are in `data/`. They were extracted from the vector graphics of the
+PDFs (exact plotted coordinates, calibrated against axis ticks), not digitised by hand;
+each CSV has a `source` column. `data/README.md` lists the files, the CSV templates for
+your own data, and candidate datasets still to add. The extractor is `dev/vecfig.py`.
+
+## Contributing
+
+* Tutorials are generated by `dev/make_notebooks.py`. Edit that script, regenerate, and
+  re-execute **all** notebooks, because regenerating overwrites the executed copies:
+
+  ```bash
+  python dev/make_notebooks.py tutorials
+  for f in tutorials/*.ipynb; do jupyter nbconvert --to notebook --execute --inplace "$f"; done
+  ```
+* Add new datasets as CSV files in `data/` with a `source` column, and a tutorial that
+  analyses them.
+* Run `pytest -q` before pushing.
 
 ## Paper2Agent
 
-The repository is laid out for [Paper2Agent](https://github.com/jmiao24/Paper2Agent): each
-notebook in `tutorials/` becomes a set of agent tools. Once the repo is public:
-
-```bash
-bash Paper2Agent.sh --project_dir nlpgg_agent --github_url https://github.com/<owner>/nlpgg
-```
+The repository is laid out for [Paper2Agent](https://github.com/jmiao24/Paper2Agent),
+which turns each tutorial notebook into a set of agent tools. Paper2Agent needs a public
+repository; once this one is public, run it with this repository's URL and a project
+directory (see the Paper2Agent README for the current command).
 
 ## Citation
 
 Archetti M, Scheuring I, Yu DW. A primer on nonlinear public goods. (in preparation)
+
+## License
+
+MIT; see `LICENSE`.
