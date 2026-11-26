@@ -119,6 +119,17 @@ Each tutorial exists in all three languages with the same content: `tutorials/NN
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 
+## Video
+
+A three-part explainer for microbiologists and behavioural ecologists is being planned in
+[`video/`](video/) (see its [README](video/README.md) for the plan and decisions so far):
+
+* [`video/episode1_storyboard.html`](video/episode1_storyboard.html): sketched storyboard for
+  episode 1, *The model*, with draft narration. Download it and open it in a browser; GitHub
+  shows it as source.
+* [`video/scene3_real_curves.mp4`](video/scene3_real_curves.mp4): a 26-second test animation
+  in which Hardin's equal steps bend into the wolf and yeast benefit curves.
+
 ## Model
 
 A large, well-mixed population has a fraction $x$ of cooperators. It is split at random
