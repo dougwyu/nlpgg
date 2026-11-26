@@ -125,10 +125,14 @@ A three-part explainer for microbiologists and behavioural ecologists is being p
 [`video/`](video/) (see its [README](video/README.md) for the plan and decisions so far):
 
 * [`video/episode1_storyboard.html`](video/episode1_storyboard.html): sketched storyboard for
-  episode 1, *The model*, with draft narration. Download it and open it in a browser; GitHub
-  shows it as source.
+  episode 1, *The model*, with draft narration.
 * [`video/scene3_real_curves.mp4`](video/scene3_real_curves.mp4): a 26-second test animation
   in which Hardin's equal steps bend into the wolf and yeast benefit curves.
+
+GitHub does not display either file, so download them and open them on your computer. Either
+use **Code → Download ZIP** on the repository's front page, or open each file's page and click
+the **Download raw file** arrow at the top right. Right-clicking a file name and saving the
+link saves a GitHub web page, not the file.
 
 ## Model
 
