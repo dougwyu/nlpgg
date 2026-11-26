@@ -1,6 +1,7 @@
 # nlpgg — nonlinear public goods games
 
-Companion code to Archetti, Scheuring & Yu, *A Primer on Nonlinear Public Goods* (in preparation).
+Companion code to Archetti, Scheuring & Yu, *A Primer on Nonlinear Public Goods* (in preparation),
+in **Python, R and Mathematica**.
 
 Public goods in biology are almost never linear in the number of contributors. With a
 nonlinear (e.g. sigmoid) benefit, cooperators and defectors can coexist stably in a
@@ -24,20 +25,45 @@ argument into tools that you can apply to your own system:
 * re-analyse published experiments: Gore et al. (2009) and Chuang et al. (2009, 2010)
   are included, with their data.
 
-> **Status:** work in progress, private until the primer is submitted.
+> **Status:** work in progress, private until the primer is submitted. See
+> [`NEWS.md`](NEWS.md) for what has changed.
+
+## Three versions
+
+| | folder | tutorials | status |
+|---|---|---|---|
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 22 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | 37 tests against values from the Python version; `R CMD check` passes cleanly |
+| **Mathematica** | [`mathematica/`](mathematica/README.md) | `mathematica/*.nb` | written without a Wolfram kernel: all code parses and the core numerics agree with Python (run in Mathics), but plots, fits and simulations still need a first run in Mathematica |
+
+All three share the datasets in `data/` and give the same numbers. Random numbers differ, so
+simulated datasets and single simulation runs differ in detail.
 
 ## Install
+
+**Python** (≥ 3.10; numpy, scipy, matplotlib, pandas):
 
 ```bash
 git clone https://github.com/dougwyu/nlpgg && cd nlpgg
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-pytest -q            # 22 tests
+pytest -q
 ```
 
-Requires Python ≥ 3.10, numpy, scipy, matplotlib and pandas.
+**R** (≥ 4.0; base R only):
 
-## Quick start
+```r
+remotes::install_github("dougwyu/nlpgg", subdir = "r")
+# while the repository is private, from a local clone:
+install.packages("nlpgg/r", repos = NULL, type = "source")
+```
+
+**Mathematica:** open a notebook in `mathematica/`; its first cell loads `NLPGG.wl`.
+
+## Quick start (Python)
+
+The R and Mathematica functions have the same names in their own style (`fit_mean_fitness()`
+in R, `FitMeanFitness[]` in Mathematica); see the READMEs in `r/` and `mathematica/`.
 
 ```python
 import nlpgg
@@ -68,7 +94,7 @@ sim = wellmixed.simulate_pairwise(b, N=8, c=0.1, x0=0.7, K=2000, s=0.6)
 print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibrium
 ```
 
-## Package layout
+## Package layout (Python)
 
 | module | content |
 |---|---|
@@ -82,6 +108,9 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 
 ## Tutorials
 
+Each tutorial exists in all three languages with the same content: `tutorials/NN_*.ipynb`
+(Python), `r/tutorials/NN_*.Rmd` (R) and `mathematica/NN_*.nb` (Mathematica).
+
 | notebook | content |
 |---|---|
 | `tutorials/01_nonlinear_pgg_basics.ipynb` | Linear vs sigmoid dynamics; effect of inflection and steepness; critical cost; (n, c) map (manuscript Fig. 2) |
@@ -89,20 +118,6 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `tutorials/03_gore2009_reanalysis.ipynb` | Gore et al. (2009): their yeast model is a nonlinear public goods game with n = 1/ε ≈ 100; mean-field vs full game; test against their equilibrium data |
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
-
-## R
-
-`r/` holds a pure-R package (no Python needed) with the same functions and the five tutorials
-as R Markdown, each with a rendered version that GitHub displays. Its tests check it against the
-Python package, and `R CMD check` passes. Install with
-`remotes::install_github("dougwyu/nlpgg", subdir = "r")`; see `r/README.md`.
-
-## Mathematica
-
-`mathematica/` holds a Wolfram Language version: the package `NLPGG.wl` and the five tutorials
-as `.nb` notebooks. It was written and checked without a Wolfram kernel: everything parses, and
-the core numerics were run in Mathics and agree with Python, but plots, fits and simulations
-still need a first run in Mathematica. See `mathematica/README.md`.
 
 ## Model
 
@@ -192,8 +207,9 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   "private benefit" ε is a cooperator's 1/n share of its own contribution. Against their
   42 equilibrium measurements, a linear benefit fails. With the cost scale free, the fit
   recovers their published ε ≈ 0.01 and α ≈ 0.15, but only if the histidine cost acting
-  in competition is about 1/6 of the cost they measured. Even then the model misses the
-  magnitudes at high histidine by about 10×.
+  in competition is about 15% of the cost they measured (κ ≈ 0.17 in Python, 0.13 in R,
+  whose optimiser finds a slightly better fit). Even then the model misses the magnitudes
+  at high histidine by about 10×.
 * **Károlyi & Scheuring** (notebook 4). A population with no groups at all reproduces the
   replicator equilibria. The effect of variable group size, previously found by
   simulation only, follows directly from the replicator equation.
@@ -212,16 +228,25 @@ your own data, and candidate datasets still to add. The extractor is `dev/vecfig
 
 ## Contributing
 
-* Tutorials are generated by `dev/make_notebooks.py`. Edit that script, regenerate, and
-  re-execute **all** notebooks, because regenerating overwrites the executed copies:
+* **Python is the reference version.** Change it first, then bring R and Mathematica into
+  line; the R tests compare against numbers from the Python package, so they show what no
+  longer matches.
+* **Python tutorials** are generated by `dev/make_notebooks.py`. Edit that script,
+  regenerate, and re-execute **all** notebooks, because regenerating overwrites the
+  executed copies:
 
   ```bash
   python dev/make_notebooks.py tutorials
   for f in tutorials/*.ipynb; do jupyter nbconvert --to notebook --execute --inplace "$f"; done
   ```
-* Add new datasets as CSV files in `data/` with a `source` column, and a tutorial that
-  analyses them.
-* Run `pytest -q` before pushing.
+* **R:** edit `r/R/*.R`; regenerate help pages with `roxygen2::roxygenise()`; re-render the
+  tutorials (command in `r/README.md`); run `R CMD check`.
+* **Mathematica** notebooks are generated by `dev/make_mathematica.py` (it syntax-checks every
+  input cell if `pip install Mathics3` is available).
+* **Data:** add CSV files to `data/` with a `source` column, then copy them into
+  `r/inst/extdata/` so the R package bundles them.
+* Run `pytest -q` (and the R tests, if R code changed) before pushing, and add a line to
+  `NEWS.md`.
 
 ## Paper2Agent
 
