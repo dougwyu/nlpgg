@@ -90,6 +90,13 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 
+## R
+
+`r/` holds a pure-R package (no Python needed) with the same functions and the five tutorials
+as R Markdown, each with a rendered version that GitHub displays. Its tests check it against the
+Python package, and `R CMD check` passes. Install with
+`remotes::install_github("dougwyu/nlpgg", subdir = "r")`; see `r/README.md`.
+
 ## Mathematica
 
 `mathematica/` holds a Wolfram Language version: the package `NLPGG.wl` and the five tutorials

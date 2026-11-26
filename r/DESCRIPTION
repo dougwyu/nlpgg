@@ -1,0 +1,24 @@
+Package: nlpgg
+Type: Package
+Title: Nonlinear Public Goods Games: Dynamics, Fitting to Data and Diagnostics
+Version: 0.1.0
+Authors@R: c(
+    person("Marco", "Archetti", role = "aut"),
+    person("István", "Scheuring", role = "aut"),
+    person("Douglas W.", "Yu", role = c("aut", "cre"), email = "dougwyu@users.noreply.github.com"))
+Description: Replicator dynamics of public goods games in randomly formed groups for any
+    benefit function; fitting benefit functions to growth of mixed populations, to
+    cooperator and defector fitness, or to benefit measured against group composition, with
+    comparison against the linear (Hardin) null model; a well-mixed agent-based model with
+    no demes (Karolyi and Scheuring); groups founded by few individuals (Simpson's paradox);
+    and re-analyses of Gore et al. (2009) and Chuang et al. (2009, 2010). R companion to the
+    Python package nlpgg and to Archetti, Scheuring and Yu, "A Primer on Nonlinear Public
+    Goods".
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.0)
+Imports: stats, graphics, utils
+Suggests: testthat (>= 3.0.0), knitr, rmarkdown
+Config/testthat/edition: 3
+URL: https://github.com/dougwyu/nlpgg
+RoxygenNote: 7.3.1
