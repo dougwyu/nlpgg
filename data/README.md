@@ -13,6 +13,7 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig2a_subpopulations.csv` | Chuang, Rivoire & Leibler 2009 *Science* 323:272, Fig. 2A | 21 trials × 13 mixtures: initial producer fraction, normalised growth, final producer fraction |
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
+| `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
 
 Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not extracted; the published α is used.
 
