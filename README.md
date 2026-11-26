@@ -90,6 +90,13 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 
+## Mathematica
+
+`mathematica/` holds a Wolfram Language version: the package `NLPGG.wl` and the five tutorials
+as `.nb` notebooks. It was written and checked without a Wolfram kernel: everything parses, and
+the core numerics were run in Mathics and agree with Python, but plots, fits and simulations
+still need a first run in Mathematica. See `mathematica/README.md`.
+
 ## Model
 
 A large, well-mixed population has a fraction $x$ of cooperators. It is split at random
