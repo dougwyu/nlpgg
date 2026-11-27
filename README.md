@@ -107,7 +107,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`) and R (`r/tutorials/NN_*.Rmd`) with the
-same content; tutorial 6 is Python only.
+same content; tutorials 6 onwards are Python only.
 
 | notebook | content |
 |---|---|
@@ -117,6 +117,7 @@ same content; tutorial 6 is Python only.
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
+| `tutorials/08_what_the_theory_predicts.ipynb` | **Python only.** By Marco Archetti, for experimenters: the five outcomes of an S-shaped benefit; mixtures grow fastest above the stable mixture; why growth of mixtures cannot fix the equilibria without the cost; largest group size with producers (uses `nlpgg.theory`) |
 
 ## Applications: LLM agents
 
