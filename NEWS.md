@@ -1,9 +1,17 @@
 # News
 
-Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
+Changes to nlpgg, newest first. Python and R are versioned together; both are at
 0.1.0 (development, not yet released).
 
 ## 2026-11-27
+
+### Mathematica version removed
+
+The Mathematica package, its five notebooks, `run_checks.wls` and the generator scripts
+(`dev/make_mathematica.py`, `dev/wlparse.py`) have been removed. The authors use Mathematica mainly
+for symbolic analysis, and the code could not be run or debugged without a Wolfram kernel. Python
+remains the reference version, with R alongside it. The files are in the git history (last in commit
+34d3ee5) if they are needed again.
 
 ### Code review by Marco Archetti: fixes and a theory module
 
@@ -29,7 +37,7 @@ The review and the scripts behind its numbers are in `dev/review_checks/`.
 
 Still to do from the review: wording on what mean fitness can identify, several starting
 points in the Gore fit (κ ≈ 0.13, not 0.17), AICc, the founder-weighting option, tutorial 5
-with a cost term, tutorial 6, and porting `theory` to R and Mathematica.
+with a cost term, tutorial 6, and porting `theory` to R.
 
 ## 2026-11-26
 
