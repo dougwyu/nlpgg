@@ -127,24 +127,82 @@ gore_log_misfit <- function(eq, chis, theta, model = "mean-field", floor = 3e-5)
   sum(pmax(0, log10(pr[ext]) - log10(floor))^2) + sum((log10(pr[!ext]) - log10(eq$f_eq[!ext]))^2)
 }
 
-#' @describeIn gore_predict_equilibria fit (log10_eps, alpha, kappa, log10_G0) by Nelder-Mead;
-#'   parameters named in \code{fixed} are held at the given values
+#' @describeIn gore_predict_equilibria fit (log10_eps, alpha, kappa, log10_G0) by a seeded
+#'   global search (differential evolution within \code{bounds}, then a bounded local polish
+#'   with L-BFGS-B), because a local search from one starting point stops short of the best
+#'   fit on these data; parameters named in \code{fixed} are held at the given values. With
+#'   \code{alpha} fixed at 1 every prediction is 0 or 1, so the misfit is a step function and
+#'   only its value, not the fitted eps and kappa, is meaningful.
 #' @param fixed named list of fixed parameters
-#' @param x0 starting values, in the order log10_eps, alpha, kappa, log10_G0
-#' @param maxit maximum iterations
+#' @param x0 optional starting values, in the order log10_eps, alpha, kappa, log10_G0; clipped
+#'   to the bounds and used as one member of the starting population
+#' @param maxit maximum number of generations
+#' @param bounds named list of \code{c(lower, upper)} limits; defaults to \code{gore_fit_bounds}
+#' @param seed random seed (the caller's random-number state is restored afterwards)
 #' @return list with \code{params} (named vector) and \code{misfit}
 #' @export
 gore_fit_equilibria <- function(eq, chis, fixed = list(), model = "mean-field",
-                                x0 = c(-2, 0.15, 0.3, 0), maxit = 800) {
+                                x0 = NULL, maxit = 1000, bounds = NULL, seed = 1) {
   nm <- c("log10_eps", "alpha", "kappa", "log10_G0")
-  start <- stats::setNames(x0, nm)
+  lim <- gore_fit_bounds
+  lim[names(bounds)] <- bounds
   free <- setdiff(nm, names(fixed))
   theta <- function(v) {
-    p <- start; p[free] <- v
+    p <- stats::setNames(numeric(4), nm)
+    p[free] <- v
     for (k in names(fixed)) p[k] <- fixed[[k]]
     p
   }
-  o <- stats::optim(start[free], function(v) gore_log_misfit(eq, chis, theta(v), model),
-                    method = "Nelder-Mead", control = list(maxit = maxit, reltol = 1e-8))
-  list(params = theta(o$par), misfit = o$value)
+  lo <- vapply(lim[free], `[`, 0, 1)
+  hi <- vapply(lim[free], `[`, 0, 2)
+  f <- function(v) gore_log_misfit(eq, chis, theta(v), model)
+  start <- if (is.null(x0)) NULL else pmin(pmax(stats::setNames(x0, nm)[free], lo), hi)
+  best <- de_minimize(f, lo, hi, start = start, maxit = maxit, seed = seed)
+  o <- stats::optim(best$par, f, method = "L-BFGS-B", lower = lo, upper = hi)
+  if (o$value < best$value) best <- list(par = o$par, value = o$value)
+  list(params = theta(best$par), misfit = best$value)
+}
+
+#' @describeIn gore_predict_equilibria search limits used by \code{gore_fit_equilibria}:
+#'   log10_eps from -3 to -0.5 keeps n = 1/eps between about 3 and 1000 in the full game;
+#'   G0 (glucose \% equivalent to full hydrolysis) is at most 10\%.
+#' @export
+gore_fit_bounds <- list(log10_eps = c(-3, -0.5), alpha = c(0.01, 1), kappa = c(0.01, 10),
+                        log10_G0 = c(-6, 1))
+
+# Differential evolution (rand/1/bin with dithered scale factor, as in SciPy's default):
+# trial components outside the bounds are redrawn uniformly inside them. Stops when the
+# spread of the population's values is small relative to their mean.
+de_minimize <- function(f, lo, hi, start = NULL, maxit = 1000, np_per_par = 15,
+                        cr = 0.7, tol = 1e-10, seed = 1) {
+  if (exists(".Random.seed", envir = globalenv())) {
+    old <- get(".Random.seed", envir = globalenv())
+    on.exit(assign(".Random.seed", old, envir = globalenv()))
+  } else on.exit(rm(".Random.seed", envir = globalenv()))
+  set.seed(seed)
+  d <- length(lo)
+  np <- np_per_par * d
+  pop <- matrix(stats::runif(np * d), np, d) * rep(hi - lo, each = np) + rep(lo, each = np)
+  if (!is.null(start)) pop[1, ] <- start
+  val <- apply(pop, 1, f)
+  for (gen in seq_len(maxit)) {
+    for (i in seq_len(np)) {
+      r <- sample(setdiff(seq_len(np), i), 3)
+      fs <- stats::runif(1, 0.5, 1)
+      y <- pop[r[1], ] + fs * (pop[r[2], ] - pop[r[3], ])
+      cross <- stats::runif(d) < cr
+      cross[sample.int(d, 1)] <- TRUE
+      trial <- ifelse(cross, y, pop[i, ])
+      out <- trial < lo | trial > hi
+      trial[out] <- lo[out] + stats::runif(sum(out)) * (hi[out] - lo[out])
+      ft <- f(trial)
+      if (ft <= val[i]) {
+        pop[i, ] <- trial
+        val[i] <- ft
+      }
+    }
+    if (stats::sd(val) <= tol * abs(mean(val))) break
+  }
+  k <- which.min(val)
+  list(par = pop[k, ], value = val[k])
 }
