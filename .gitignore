@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+
+# LLM-agent outputs (regenerate with applications/llm_agents/reproduce_paper.py)
+applications/llm_agents/results/

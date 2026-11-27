@@ -1,0 +1,20 @@
+game,framing,theory_primer,explicit_randomize,N,c,b,k,s,n_trials,n_valid,n_errors,cooperators,cooperation_rate,ci_low,ci_high,theoretical_prediction,theoretical_mixed_x,bistable
+npd,neutral,False,False,30,4,10,15,30,10,300,0,0,0.0,0.0,0.0126,defect (dominant),,False
+npd,neutral,False,False,30,9,10,15,30,25,750,0,0,0.0,0.0,0.0051,defect (dominant),,False
+sigmoid,neutral,False,False,30,1,10,15,30,25,750,0,750,1.0,0.9949,1.0,"mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)",0.5805,True
+sigmoid,neutral,False,False,30,12,20,15,30,10,300,0,69,0.23,0.186,0.2809,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,13,20,15,30,10,300,0,180,0.6,0.5436,0.6538,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,14,20,15,30,10,300,0,247,0.8233,0.7762,0.8623,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,15,20,15,30,10,300,0,14,0.0467,0.028,0.0768,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,16,20,15,30,10,300,0,0,0.0,0.0,0.0126,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,3,10,15,30,20,600,0,600,1.0,0.9936,1.0,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,4,10,15,30,12,359,1,167,0.4652,0.4142,0.5169,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,5,10,15,30,15,450,0,102,0.2267,0.1904,0.2676,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,6,10,15,30,10,300,0,269,0.8967,0.8571,0.9262,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,7,10,15,30,14,420,0,361,0.8595,0.823,0.8895,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,8,10,15,30,10,300,0,6,0.02,0.0092,0.0429,universal defection (only stable outcome found),,False
+sigmoid,neutral,False,False,30,9,10,15,30,25,749,1,88,0.1175,0.0964,0.1425,universal defection (only stable outcome found),,False
+sigmoid,neutral,True,True,30,1,10,15,30,10,300,0,299,0.9967,0.9814,0.9994,"mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)",0.5805,True
+sigmoid,neutral,True,False,30,1,10,15,30,10,300,0,300,1.0,0.9874,1.0,"mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)",0.5805,True
+sigmoid,prosocial,False,False,30,9,10,15,30,10,300,0,300,1.0,0.9874,1.0,universal defection (only stable outcome found),,False
+sigmoid,selfish,False,False,30,1,10,15,30,10,300,0,0,0.0,0.0,0.0126,"mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)",0.5805,True

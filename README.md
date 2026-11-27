@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 22 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 59 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | 37 tests against values from the Python version; `R CMD check` passes cleanly |
 
 Both share the datasets in `data/` and give the same numbers. Random numbers differ, so
@@ -100,13 +100,14 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `nlpgg.wellmixed` | Károlyi & Scheuring: pairwise-comparison agent-based model, variable group size, density dependence |
 | `nlpgg.founders` | groups founded by a Poisson number of individuals (Simpson's paradox) |
 | `nlpgg.theory` | exact results as checks on data (Python only for now): the five outcomes of an S-shaped benefit, the slope rule and the growth-peak prediction, parameter sets that fit mixture growth equally well, largest group size, AICc, multi-start and bootstrap helpers |
+| `nlpgg.llm_agents` | one-shot public goods games played by LLM agents: payoffs, equilibrium predictions, per-condition summaries and tests for the trial data (Python only) |
 | `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
 | `nlpgg.plotting` | figures in the style of manuscript Figs. 2 and 3 |
 
 ## Tutorials
 
-Each tutorial exists in Python (`tutorials/NN_*.ipynb`) and R (`r/tutorials/NN_*.Rmd`) with the
-same content.
+Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`) and R (`r/tutorials/NN_*.Rmd`) with the
+same content; tutorial 6 is Python only.
 
 | notebook | content |
 |---|---|
@@ -115,6 +116,15 @@ same content.
 | `tutorials/03_gore2009_reanalysis.ipynb` | Gore et al. (2009): their yeast model is a nonlinear public goods game with n = 1/ε ≈ 100; mean-field vs full game; test against their equilibrium data |
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
+| `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
+
+## Applications: LLM agents
+
+The same theory applied to AI agents. In one-shot games with 30 independent Claude agents, the agents
+never cooperated under linear returns and always cooperated at low cost under sigmoid returns, but their
+cooperation did not follow the equilibrium: it was non-monotonic in cost, and a single sentence of framing
+reversed it. Data, the experiment runner, an evolutionary simulator and a script that reproduces the paper
+are in [`applications/llm_agents/`](applications/llm_agents/README.md); start with tutorial 06.
 
 ## Video
 

@@ -13,6 +13,19 @@ for symbolic analysis, and the code could not be run or debugged without a Wolfr
 remains the reference version, with R alongside it. The files are in the git history (last in commit
 34d3ee5) if they are needed again.
 
+### LLM agents: data, module and tutorial 06
+
+* **New module `nlpgg.llm_agents`** (Python): payoffs of the linear and sigmoid games used with LLM
+  agents, equilibrium predictions from `nlpgg.dynamics` (the sigmoid is `logistic_benefit` with
+  h = k/N and steepness s·N), per-condition summaries with Wilson intervals, Fisher tests and keyword
+  rates for the agents' reasoning.
+* **New data** `data/llm_agents/pgg_trials_all.json` (259 trials, 7,770 decisions) and
+  **`applications/llm_agents/`**: experiment runner, evolutionary simulator, developer brief, and
+  `reproduce_paper.py`, which reproduces every number in the paper.
+* **New tutorial** `tutorials/06_llm_agents.ipynb` (Python only).
+* 15 new tests (59 in total), including a check that `reproduce_paper.py` matches the outputs of the original
+  analysis scripts and that `nlpgg` gives the same equilibria as the paper's own solver.
+
 ### Code review by Marco Archetti: fixes and a theory module
 
 The review and the scripts behind its numbers are in `dev/review_checks/`.

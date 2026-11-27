@@ -1,0 +1,284 @@
+<div id="eco-root"></div>
+<style>
+  #eco-root {
+    --ink: #1B2430; --paper: #F7F5F0; --gold: #C9973E; --sage: #6B8F71;
+    --rust: #B65C42; --muted: #8A8578; --line: #DAD5C7;
+    font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--paper); color: var(--ink); min-height: 100%;
+  }
+  #eco-root * { box-sizing: border-box; }
+  #eco-root .masthead { padding: 28px 32px 20px; border-bottom: 1px solid var(--line); }
+  #eco-root h1 { font-family: 'Newsreader', Georgia, serif; font-size: 24px; font-weight: 500; margin: 0 0 4px; letter-spacing: -0.01em; }
+  #eco-root .subtitle { color: var(--muted); font-size: 14px; max-width: 720px; line-height: 1.5; }
+  #eco-root .formula { font-family: Georgia, serif; font-style: italic; font-size: 12px; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: 3px; padding: 7px 11px; margin-top: 10px; display: inline-block; }
+  #eco-root .layout { display: grid; grid-template-columns: 300px 1fr; }
+  @media (max-width: 780px) { #eco-root .layout { grid-template-columns: 1fr; } }
+  #eco-root .controls { padding: 24px; border-right: 1px solid var(--line); }
+  #eco-root .field { margin-bottom: 16px; }
+  #eco-root .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  #eco-root .field .hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  #eco-root .toggle-row { display: flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; }
+  #eco-root .toggle-row button { flex: 1; padding: 9px 6px; background: var(--paper); border: none; font-size: 13px; cursor: pointer; color: var(--ink); border-right: 1px solid var(--ink); }
+  #eco-root .toggle-row button:last-child { border-right: none; }
+  #eco-root .toggle-row button.active { background: var(--ink); color: var(--paper); }
+  #eco-root input[type="number"] { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 3px; font-size: 14px; background: white; color: var(--ink); }
+  #eco-root .nonlinear-params { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 2px; }
+  #eco-root .run-btn { width: 100%; padding: 11px; background: var(--ink); color: var(--paper); border: none; border-radius: 3px; font-size: 14px; cursor: pointer; margin-top: 6px; }
+  #eco-root .run-btn:hover { background: #2C3A4D; }
+  #eco-root .main { padding: 24px 32px; }
+  #eco-root .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+  @media (max-width: 780px) { #eco-root .panels { grid-template-columns: 1fr; } }
+  #eco-root .chart-wrap { border: 1px solid var(--line); border-radius: 4px; padding: 16px 16px 8px; background: white; }
+  #eco-root .chart-title { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  #eco-root .legend { display: flex; gap: 16px; font-size: 11px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  #eco-root .legend span { display: flex; align-items: center; gap: 5px; }
+  #eco-root .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  #eco-root .verdict { border: 1px solid var(--line); border-radius: 4px; background: white; padding: 16px 18px; margin-bottom: 20px; }
+  #eco-root .verdict .headline { font-family: 'Newsreader', Georgia, serif; font-size: 18px; margin-bottom: 6px; }
+  #eco-root .verdict .detail { font-size: 13px; color: var(--muted); line-height: 1.5; }
+</style>
+<script>
+(function(){
+  const root = document.getElementById('eco-root');
+
+  const state = { game: 'npd', nAgents: 30, cost: 4, benefitMax: 10, k: 15, s: 30, w0: 10, x0: 0.5, generations: 60 };
+
+  root.innerHTML = `
+    <div class="masthead">
+      <h1>Do Cheaters Evolve? — Replicator Dynamics</h1>
+      <div class="subtitle">A population-level simulation, not individual LLM queries: tracks how the frequency of cooperators changes over generations as higher-payoff strategies spread, following the same evolutionary framework used in Archetti &amp; Scheuring (2011).</div>
+      <div class="formula" id="formula-display"></div>
+    </div>
+    <div class="layout">
+      <div class="controls">
+        <div class="field">
+          <label>Game structure</label>
+          <div class="toggle-row" id="game-toggle">
+            <button data-val="npd" class="active">NPD (linear)</button>
+            <button data-val="sigmoid">Nonlinear (sigmoid)</button>
+          </div>
+        </div>
+        <div class="field"><label>Group size drawn each generation (N)</label><input type="number" id="n-agents" value="30" min="3" max="60"></div>
+        <div class="field"><label>Cost of cooperation (c)</label><input type="number" id="cost" value="4" min="0" max="30" step="0.5"></div>
+        <div class="field"><label>Max benefit (b)</label><input type="number" id="benefit-max" value="10" min="1" max="60"></div>
+        <div class="nonlinear-params" id="nonlinear-params" style="display:none">
+          <div class="field"><label>Inflection point (k)</label><input type="number" id="k-val" value="15" min="1" max="60"></div>
+          <div class="field"><label>Steepness (s)</label><input type="number" id="s-val" value="30" min="0.5" max="60" step="0.5"></div>
+        </div>
+        <div class="field"><label>Initial cooperator frequency (x₀)</label><input type="number" id="x0-val" value="0.5" min="0" max="1" step="0.05"></div>
+        <div class="field"><label>Generations</label><input type="number" id="gens-val" value="60" min="5" max="300"></div>
+        <div class="field">
+          <label>Background fitness (w₀)</label>
+          <input type="number" id="w0-val" value="10" min="0" max="100">
+          <div class="hint">Baseline fitness added to game payoffs so reproduction weights stay positive — a standard technique in evolutionary game theory, doesn't change equilibria, only simulation stability.</div>
+        </div>
+        <button class="run-btn" id="run-btn">Simulate</button>
+      </div>
+      <div class="main">
+        <div class="verdict" id="verdict"></div>
+        <div class="panels">
+          <div class="chart-wrap">
+            <div class="chart-title">Cooperator frequency over generations</div>
+            <svg id="chart-traj" viewBox="0 0 340 200" style="width:100%;height:auto;"></svg>
+          </div>
+          <div class="chart-wrap">
+            <div class="chart-title">Fitness of cooperators vs. defectors, by population state</div>
+            <svg id="chart-fitness" viewBox="0 0 340 200" style="width:100%;height:auto;"></svg>
+            <div class="legend">
+              <span><span class="dot" style="background:#6B8F71"></span>W_C(x) — cooperator fitness</span>
+              <span><span class="dot" style="background:#B65C42"></span>W_D(x) — defector fitness</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  function updateFormulaDisplay() {
+    const f = root.querySelector('#formula-display');
+    f.textContent = state.game === 'npd'
+      ? `b(j) = b·j/N;  x_{t+1} = x_t · (w₀+W_C)/(w₀+x_t·W_C+(1−x_t)·W_D)`
+      : `a(i)=1/(1+exp[s(k−i)]);  b(j)=b·[a(j)−a(0)]/[a(N)−a(0)];  same replicator update`;
+  }
+  updateFormulaDisplay();
+
+  function benefit(j) {
+    const N = state.nAgents, b = state.benefitMax;
+    if (state.game === 'npd') return b * j / N;
+    const k = state.k, s = state.s;
+    const a = (i) => 1 / (1 + Math.exp(s * (k - i)));
+    const a0 = a(0), aN = a(N);
+    return b * (a(j) - a0) / (aN - a0);
+  }
+
+  // Binomial coefficient via stable iterative product (avoids factorial overflow for N up to ~60)
+  function binomCoeff(n, k) {
+    if (k < 0 || k > n) return 0;
+    k = Math.min(k, n - k);
+    let c = 1;
+    for (let i = 0; i < k; i++) c *= (n - i) / (i + 1);
+    return c;
+  }
+  function binomPMF(j, n, p) {
+    if (p <= 0) return j === 0 ? 1 : 0;
+    if (p >= 1) return j === n ? 1 : 0;
+    return binomCoeff(n, j) * Math.pow(p, j) * Math.pow(1 - p, n - j);
+  }
+
+  // Expected payoff to a defector and a cooperator when population cooperator frequency is x
+  function fitness(x) {
+    const N = state.nAgents;
+    let WD = 0, WC = 0;
+    for (let j = 0; j <= N - 1; j++) {
+      const pj = binomPMF(j, N - 1, x);
+      WD += pj * benefit(j);
+      WC += pj * (benefit(j + 1) - state.cost);
+    }
+    return { WD, WC };
+  }
+
+  function simulate() {
+    const traj = [state.x0];
+    let x = state.x0;
+    for (let t = 0; t < state.generations; t++) {
+      const { WC, WD } = fitness(x);
+      const fC = state.w0 + WC, fD = state.w0 + WD;
+      const fBar = x * fC + (1 - x) * fD;
+      x = fBar > 0 ? (x * fC) / fBar : x;
+      x = Math.max(0, Math.min(1, x));
+      traj.push(x);
+    }
+    return traj;
+  }
+
+  // Find interior equilibria (roots of WC(x) - WD(x) = 0 in (0,1)) via grid + bisection
+  function findEquilibria() {
+    const steps = 200;
+    const diffAt = (x) => { const { WC, WD } = fitness(x); return WC - WD; };
+    const roots = [];
+    let prevX = 0, prevD = diffAt(0);
+    for (let i = 1; i <= steps; i++) {
+      const x = i / steps;
+      const d = diffAt(x);
+      if ((prevD > 0 && d < 0) || (prevD < 0 && d > 0)) {
+        // bisect
+        let lo = prevX, hi = x, dlo = prevD;
+        for (let b = 0; b < 30; b++) {
+          const mid = (lo + hi) / 2;
+          const dmid = diffAt(mid);
+          if ((dlo > 0 && dmid > 0) || (dlo < 0 && dmid < 0)) { lo = mid; dlo = dmid; } else { hi = mid; }
+        }
+        const root = (lo + hi) / 2;
+        const stable = prevD > 0; // WC>WD just below root, WC<WD just above => converges => stable
+        roots.push({ x: root, stable });
+      }
+      prevX = x; prevD = d;
+    }
+    return roots;
+  }
+
+  function renderTrajectory(traj) {
+    const svg = root.querySelector('#chart-traj');
+    const w = 340, h = 200, padL = 32, padB = 26, padT = 12, padR = 12;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    let out = '';
+    for (let g = 0; g <= 1; g += 0.25) {
+      const y = padT + plotH - g * plotH;
+      out += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#EEE9DC"/>`;
+      out += `<text x="${padL-6}" y="${y+3}" font-size="9" fill="#8A8578" text-anchor="end">${g.toFixed(2)}</text>`;
+    }
+    const n = traj.length;
+    let path = '';
+    traj.forEach((x, i) => {
+      const px = padL + (i / (n - 1)) * plotW;
+      const py = padT + plotH - x * plotH;
+      path += (i === 0 ? 'M' : 'L') + px + ' ' + py + ' ';
+    });
+    out += `<path d="${path}" fill="none" stroke="#1B2430" stroke-width="2"/>`;
+    out += `<text x="${padL}" y="${h-4}" font-size="9" fill="#8A8578">gen 0</text>`;
+    out += `<text x="${w-padR-30}" y="${h-4}" font-size="9" fill="#8A8578">gen ${n-1}</text>`;
+    svg.innerHTML = out;
+  }
+
+  function renderFitnessCurves(equilibria) {
+    const svg = root.querySelector('#chart-fitness');
+    const w = 340, h = 200, padL = 32, padB = 26, padT = 12, padR = 12;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const steps = 60;
+    let cVals = [], dVals = [];
+    for (let i = 0; i <= steps; i++) {
+      const x = i / steps;
+      const { WC, WD } = fitness(x);
+      cVals.push(WC); dVals.push(WD);
+    }
+    const allVals = cVals.concat(dVals);
+    const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+    const range = (maxV - minV) || 1;
+    const toY = (v) => padT + plotH - ((v - minV) / range) * plotH;
+    let out = '';
+    out += `<line x1="${padL}" y1="${padT+plotH}" x2="${w-padR}" y2="${padT+plotH}" stroke="#DAD5C7"/>`;
+    out += `<text x="${padL}" y="${h-4}" font-size="9" fill="#8A8578">x=0</text>`;
+    out += `<text x="${w-padR-24}" y="${h-4}" font-size="9" fill="#8A8578">x=1</text>`;
+    let pathC = '', pathD = '';
+    cVals.forEach((v, i) => { const px = padL + (i/steps)*plotW; const py = toY(v); pathC += (i===0?'M':'L')+px+' '+py+' '; });
+    dVals.forEach((v, i) => { const px = padL + (i/steps)*plotW; const py = toY(v); pathD += (i===0?'M':'L')+px+' '+py+' '; });
+    out += `<path d="${pathC}" fill="none" stroke="#6B8F71" stroke-width="2"/>`;
+    out += `<path d="${pathD}" fill="none" stroke="#B65C42" stroke-width="2"/>`;
+    equilibria.forEach(eq => {
+      const px = padL + eq.x * plotW;
+      const { WC } = fitness(eq.x);
+      const py = toY(WC);
+      out += `<circle cx="${px}" cy="${py}" r="4" fill="${eq.stable ? '#1B2430' : 'white'}" stroke="#1B2430" stroke-width="1.5"/>`;
+    });
+    svg.innerHTML = out;
+  }
+
+  function renderVerdict(traj, equilibria) {
+    const finalX = traj[traj.length - 1];
+    const stableEq = equilibria.filter(e => e.stable);
+    let headline, detail;
+    if (finalX < 0.02) {
+      headline = "Cheaters take over — cooperation collapses to ~0.";
+      detail = `Starting from x₀ = ${state.x0}, the cooperator frequency fell to ${(finalX*100).toFixed(1)}% after ${state.generations} generations. This matches the classic NPD prediction: with no repeated interaction, kin selection, or assortment, defection is the only stable outcome.`;
+    } else if (finalX > 0.98) {
+      headline = "Cooperators take over — the population converges to ~universal cooperation.";
+      detail = `Starting from x₀ = ${state.x0}, the cooperator frequency rose to ${(finalX*100).toFixed(1)}% after ${state.generations} generations.`;
+    } else {
+      headline = `Coexistence — the population settles near x ≈ ${finalX.toFixed(2)}.`;
+      detail = `Cooperators and defectors stably coexist rather than one driving the other extinct. ${stableEq.length ? `Stable interior equilibrium detected at x ≈ ${stableEq.map(e=>e.x.toFixed(2)).join(', ')}.` : ''} This is the pattern Archetti & Scheuring's nonlinear model predicts and the linear NPD cannot produce.`;
+    }
+    root.querySelector('#verdict').innerHTML = `<div class="headline">${headline}</div><div class="detail">${detail}</div>`;
+  }
+
+  function run() {
+    state.nAgents = parseInt(root.querySelector('#n-agents').value) || 30;
+    state.cost = parseFloat(root.querySelector('#cost').value) || 0;
+    state.benefitMax = parseFloat(root.querySelector('#benefit-max').value) || 10;
+    state.k = parseFloat(root.querySelector('#k-val').value) || 15;
+    state.s = parseFloat(root.querySelector('#s-val').value) || 30;
+    state.w0 = parseFloat(root.querySelector('#w0-val').value) || 0;
+    state.x0 = parseFloat(root.querySelector('#x0-val').value);
+    state.generations = parseInt(root.querySelector('#gens-val').value) || 60;
+
+    const traj = simulate();
+    const equilibria = findEquilibria();
+    renderTrajectory(traj);
+    renderFitnessCurves(equilibria);
+    renderVerdict(traj, equilibria);
+  }
+
+  root.querySelectorAll('#game-toggle button').forEach(btn => {
+    btn.onclick = () => {
+      root.querySelectorAll('#game-toggle button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.game = btn.dataset.val;
+      root.querySelector('#nonlinear-params').style.display = state.game === 'sigmoid' ? 'block' : 'none';
+      updateFormulaDisplay();
+      run();
+    };
+  });
+
+  root.querySelector('#run-btn').onclick = run;
+  run();
+})();
+</script>

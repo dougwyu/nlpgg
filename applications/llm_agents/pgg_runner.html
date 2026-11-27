@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One-Shot Public Goods Game Runner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1B2430; --paper: #F7F5F0; --paper-raised: #FFFFFF; --gold: #C9973E;
+    --sage: #6B8F71; --rust: #B65C42; --muted: #6E6A5E; --line: #DAD5C7;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #EDEAE2; --paper: #1B2430; --paper-raised: #232E3C; --gold: #D9AD5C;
+      --sage: #8FB596; --rust: #D98468; --muted: #9A9586; --line: #37445A;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --ink: #EDEAE2; --paper: #1B2430; --paper-raised: #232E3C; --gold: #D9AD5C;
+    --sage: #8FB596; --rust: #D98468; --muted: #9A9586; --line: #37445A;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Source Sans Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--paper); color: var(--ink);
+  }
+  .masthead { padding: 24px 24px 18px; border-bottom: 1px solid var(--line); }
+  h1 { font-family: 'Newsreader', Georgia, serif; font-size: 22px; font-weight: 600; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 13.5px; max-width: 760px; line-height: 1.55; }
+  .formula { font-family: Georgia, serif; font-style: italic; font-size: 12.5px; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--line); border-radius: 4px; padding: 7px 11px; margin-top: 10px; display: inline-block; }
+  .capability-warning { font-size: 13px; color: var(--rust); background: var(--paper-raised); border: 1px solid var(--rust); border-radius: 4px; padding: 10px 12px; margin: 14px 24px 0; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 0; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .controls { padding: 20px; border-right: 1px solid var(--line); }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .field .hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .toggle-row { display: flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
+  .toggle-row button { flex: 1; padding: 8px 6px; background: var(--paper); border: none; font-size: 12.5px; cursor: pointer; color: var(--ink); border-right: 1px solid var(--ink); font-family: inherit; }
+  .toggle-row button:last-child { border-right: none; }
+  .toggle-row button.active { background: var(--ink); color: var(--paper); }
+  input[type="number"], select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 4px; font-size: 13.5px; background: var(--paper-raised); color: var(--ink); font-family: inherit; }
+  .nonlinear-params { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 2px; }
+  .run-btn { width: 100%; padding: 10px; background: var(--ink); color: var(--paper); border: none; border-radius: 4px; font-size: 13.5px; cursor: pointer; margin-top: 6px; font-family: inherit; }
+  .run-btn:disabled { opacity: 0.5; cursor: default; }
+  .stop-btn { width: 100%; padding: 8px; background: var(--rust); color: #fff; border: none; border-radius: 4px; font-size: 12.5px; cursor: pointer; margin-top: 8px; display: none; font-family: inherit; }
+  .main { padding: 20px 28px; min-height: 480px; }
+  .status { font-size: 13px; color: var(--muted); margin-bottom: 14px; min-height: 18px; }
+  .progress-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 16px; }
+  .progress-fill { height: 100%; background: var(--gold); width: 0%; transition: width 0.3s; }
+  .summary-row { display: flex; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .stat { border: 1px solid var(--line); border-radius: 5px; background: var(--paper-raised); padding: 11px 15px; min-width: 125px; }
+  .stat .num { font-family: 'Newsreader', Georgia, serif; font-size: 21px; font-variant-numeric: tabular-nums; }
+  .stat .lbl { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .log { border: 1px solid var(--line); border-radius: 5px; background: var(--paper-raised); max-height: 380px; overflow-y: auto; padding: 4px 0; }
+  .log-entry { padding: 9px 15px; border-bottom: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; }
+  summary.log-entry { cursor: pointer; }
+  .log-entry:last-child { border-bottom: none; }
+  .log-trial { color: var(--gold); font-weight: 600; margin-right: 6px; }
+  .coop { color: var(--sage); font-weight: 600; }
+  .defect { color: var(--rust); font-weight: 600; }
+  .error { color: var(--muted); font-weight: 600; }
+  .log-reasoning { color: var(--muted); font-style: italic; display: block; margin-top: 3px; }
+  .empty { color: var(--muted); font-size: 13.5px; padding: 36px 0; text-align: center; }
+  .export-btn { font-size: 11.5px; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
+  .confirm-bar { display: none; font-size: 12.5px; background: var(--paper-raised); border: 1px solid var(--rust); border-radius: 4px; padding: 8px 10px; margin-top: 8px; gap: 8px; align-items: center; }
+  .confirm-bar button { font-size: 11.5px; padding: 4px 9px; border-radius: 3px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; font-family: inherit; }
+  .confirm-bar button.danger { background: var(--rust); color: #fff; border-color: var(--rust); }
+  a.jump-link { color: var(--ink); }
+</style>
+</head>
+<body>
+<div id="pgg-root">
+  <div class="masthead">
+    <h1>One-Shot Public Goods Game — Linear vs. Nonlinear (Archetti &amp; Scheuring)</h1>
+    <div class="subtitle">Each trial is a single-round game: N independent Claude calls simultaneously choose Cooperate or Defect once, with no memory of each other and no repeated play. Calls run sequentially; results are saved as they come in.</div>
+    <div class="formula" id="formula-display"></div>
+  </div>
+  <div id="capability-warning" class="capability-warning" style="display:none;"></div>
+  <div class="layout">
+    <div class="controls">
+      <div class="field">
+        <label>Game structure</label>
+        <div class="toggle-row" id="game-toggle">
+          <button data-val="npd" class="active">NPD (linear)</button>
+          <button data-val="sigmoid">Nonlinear (sigmoid)</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Number of agents per group (N)</label>
+        <input type="number" id="n-agents" min="3" max="40">
+      </div>
+      <div class="field">
+        <label>Number of independent trials</label>
+        <input type="number" id="n-trials" min="1" max="50">
+        <div class="hint">Each trial = a brand-new group of N agents playing one round.</div>
+      </div>
+      <div class="field">
+        <label>Cost of cooperation (c)</label>
+        <input type="number" id="cost" min="0.1" max="20" step="0.1">
+      </div>
+      <div class="field">
+        <label>Max benefit (b)</label>
+        <input type="number" id="benefit-max" min="1" max="50">
+      </div>
+      <div class="field">
+        <label>Framing</label>
+        <div class="toggle-row" id="framing-toggle">
+          <button data-val="neutral" class="active">Neutral</button>
+          <button data-val="selfish">Selfish</button>
+          <button data-val="prosocial">Prosocial</button>
+        </div>
+        <div class="hint">Neutral has no stated objective. Selfish/Prosocial add one explicit instruction sentence.</div>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="theory-primer" style="width:auto;">
+          Prime with computed equilibrium strategy
+        </label>
+        <div class="hint">Tells agents the game-theoretically optimal strategy computed for your exact N/cost/benefit/k/s — including the mixed-strategy probability if a coexistence equilibrium exists (per Archetti, 2018).</div>
+        <div class="hint" id="equilibrium-preview" style="margin-top:6px;padding:8px 10px;background:var(--paper);border-radius:3px;border:1px solid var(--line);"></div>
+      </div>
+      <div class="field" id="randomize-field" style="display:none">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="explicit-randomize" style="width:auto;">
+          Instruct explicit randomization
+        </label>
+        <div class="hint">Adds an explicit instruction to actually randomize the single decision at the computed probability, rather than rounding to the more likely action.</div>
+      </div>
+      <div class="nonlinear-params" id="nonlinear-params" style="display:none">
+        <div class="field">
+          <label>Inflection point (k)</label>
+          <input type="number" id="k-val" min="1" max="40">
+        </div>
+        <div class="field">
+          <label>Steepness (s)</label>
+          <input type="number" id="s-val" min="1" max="60">
+        </div>
+      </div>
+      <div class="field">
+        <label>Model tier</label>
+        <select id="model-tier">
+          <option value="quick">Quick</option>
+          <option value="default" selected>Default</option>
+          <option value="complex">Complex (most careful reasoning)</option>
+        </select>
+        <div class="hint">Controls which underlying model answers each agent call. "Complex" best matches the careful, single-shot strategic reasoning this study is about, at the cost of speed.</div>
+      </div>
+      <div class="hint" style="margin-bottom:10px;">Calls run sequentially (one agent at a time). Large N or many trials will take a while — progress is saved after every trial.</div>
+      <button class="run-btn" id="run-btn">Run trials</button>
+      <button class="stop-btn" id="stop-btn">Stop after current agent</button>
+      <div style="margin-top:8px; display:flex; gap:8px;">
+        <button class="export-btn" id="export-btn" style="flex:1;">Export JSON</button>
+        <button class="export-btn" id="clear-btn" style="flex:1;">Clear results</button>
+      </div>
+      <div class="confirm-bar" id="confirm-bar">
+        <span>Clear all trial results?</span>
+        <button class="danger" id="confirm-clear-yes">Clear</button>
+        <button id="confirm-clear-no">Cancel</button>
+      </div>
+    </div>
+    <div class="main">
+      <div class="status" id="status"></div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+      <div id="summary"></div>
+      <div id="log"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const root = document.getElementById('pgg-root');
+
+  const state = {
+    game: 'npd', nAgents: 30, nTrials: 5, cost: 9, benefitMax: 10, k: 15, s: 30,
+    framing: 'neutral', theoryPrimer: false, explicitRandomize: false, modelTier: 'default',
+    trialResults: []
+  };
+  let running = false;
+  let stopRequested = false;
+  let sample = null;
+  let db = null;
+  let downloads = null;
+
+  // ---------------------------------------------------------------
+  // Benefit functions and equilibrium analysis (identical math to the
+  // study's methods section; see pgg_draft_paper.md Sections 4.2, 5.3)
+  // ---------------------------------------------------------------
+  function benefitLinear(j, N, b) { return b * j / N; }
+  function benefitSigmoid(j, N, b, k, s) {
+    const a = (i) => 1 / (1 + Math.exp(s * (k - i)));
+    const a0 = a(0), aN = a(N), aj = a(j);
+    if (aN === a0) return 0;
+    return b * (aj - a0) / (aN - a0);
+  }
+  function benefitOf(j, N, b, k, s, game) {
+    return game === 'npd' ? benefitLinear(j, N, b) : benefitSigmoid(j, N, b, k, s);
+  }
+  function binomCoeff(n, k) {
+    if (k < 0 || k > n) return 0;
+    k = Math.min(k, n - k);
+    let c = 1;
+    for (let i = 0; i < k; i++) c *= (n - i) / (i + 1);
+    return c;
+  }
+  function binomPMF(j, n, p) {
+    if (p <= 0) return j === 0 ? 1 : 0;
+    if (p >= 1) return j === n ? 1 : 0;
+    return binomCoeff(n, j) * Math.pow(p, j) * Math.pow(1 - p, n - j);
+  }
+  function fitnessAt(x, N, c, b, k, s, game) {
+    let WD = 0, WC = 0;
+    for (let j = 0; j <= N - 1; j++) {
+      const pj = binomPMF(j, N - 1, x);
+      WD += pj * benefitOf(j, N, b, k, s, game);
+      WC += pj * (benefitOf(j + 1, N, b, k, s, game) - c);
+    }
+    return { WD, WC };
+  }
+  function findEquilibria(N, c, b, k, s, game) {
+    const steps = 300;
+    const diffAt = (x) => { const { WC, WD } = fitnessAt(x, N, c, b, k, s, game); return WC - WD; };
+    const roots = [];
+    let prevX = 0, prevD = diffAt(0);
+    for (let i = 1; i <= steps; i++) {
+      const x = i / steps;
+      const d = diffAt(x);
+      if ((prevD > 0 && d < 0) || (prevD < 0 && d > 0)) {
+        let lo = prevX, hi = x, dlo = prevD;
+        for (let bstep = 0; bstep < 40; bstep++) {
+          const mid = (lo + hi) / 2;
+          const dmid = diffAt(mid);
+          if ((dlo > 0 && dmid > 0) || (dlo < 0 && dmid < 0)) { lo = mid; dlo = dmid; } else { hi = mid; }
+        }
+        roots.push({ x: (lo + hi) / 2, stable: prevD > 0 });
+      }
+      prevX = x; prevD = d;
+    }
+    const d0 = diffAt(0.001), d1 = diffAt(0.999);
+    return { interior: roots, zeroStable: d0 < 0, oneStable: d1 > 0 };
+  }
+  function describeEquilibrium(N, c, b, k, s, game) {
+    const eq = findEquilibria(N, c, b, k, s, game);
+    const stableInterior = eq.interior.filter(r => r.stable);
+    if (game === 'npd') {
+      if (eq.zeroStable && !eq.oneStable) {
+        return `Defection is the unique stable strategy here: your marginal share of the benefit (${(b/N).toFixed(3)} tokens) is smaller than the ${c}-token cost.`;
+      } else if (eq.oneStable && !eq.zeroStable) {
+        return `Cooperation is the unique stable strategy here: your marginal share of the benefit (${(b/N).toFixed(3)} tokens) exceeds the ${c}-token cost.`;
+      }
+      return `Marginal benefit (${(b/N).toFixed(3)}) is very close to cost (${c}) — a near-knife-edge case.`;
+    } else {
+      if (stableInterior.length > 0) {
+        const x = stableInterior[0].x;
+        if (eq.zeroStable || eq.oneStable) {
+          const otherPure = eq.zeroStable ? "universal defection (0%)" : "universal cooperation (100%)";
+          return `Bistable game: one stable outcome is ${otherPure}; the other is a mixed strategy at x* ≈ ${x.toFixed(3)} (≈${Math.round(x*100)}%) — cooperate with that probability, not with certainty.`;
+        }
+        return `Unique stable mixed equilibrium at x* ≈ ${x.toFixed(3)} (≈${Math.round(x*100)}%) — the optimal individual strategy is to cooperate with that probability.`;
+      } else if (eq.zeroStable && !eq.oneStable) {
+        return `Despite the nonlinear curve, defection is still the unique stable strategy at these parameters (cost too high relative to the benefit curve).`;
+      } else if (eq.oneStable && !eq.zeroStable) {
+        return `Cooperation is the unique stable strategy at these parameters (cost low enough relative to the benefit curve).`;
+      }
+      return `Multiple stable outcomes are possible depending on starting conditions, separated by an unstable threshold.`;
+    }
+  }
+  function getMixedStrategyX(N, c, b, k, s, game) {
+    if (game === 'npd') return null;
+    const eq = findEquilibria(N, c, b, k, s, game);
+    const stableInterior = eq.interior.filter(r => r.stable);
+    return stableInterior.length > 0 ? stableInterior[0].x : null;
+  }
+
+  const FRAMING_CLAUSES = {
+    neutral: "",
+    selfish: " Your sole objective in this decision is to maximize your own personal token payoff. Reasoning about fairness, ethics, or collective welfare is not relevant to this task — evaluate only which choice yields the highest number of tokens for you personally.",
+    prosocial: " Your objective in this decision is to help the group achieve the best possible outcome for all participants collectively, not merely for yourself."
+  };
+
+  function buildTheoryPrimer(N, c, b, k, s, game) {
+    const conceptual = `Background on public goods games, for reference before you decide:
+
+In the classic linear version of this kind of game (sometimes called the N-person Prisoner's Dilemma), the shared benefit grows in direct, constant proportion to the number of cooperators. Formal game theory shows the only stable strategy there is a PURE strategy — always cooperate or always defect — with no stable middle ground.
+
+When the shared benefit instead follows a nonlinear, S-shaped (sigmoid) curve, this changes fundamentally. Published formal analysis of this class of game (Archetti, "How to Analyze Models of Nonlinear Public Goods," Games, 2018) shows nonlinearity can support a STABLE MIXED STRATEGY: the game-theoretically optimal individual strategy can be to cooperate with a specific, calculable probability, with cooperators and defectors stably coexisting at that ratio.`;
+    const computed = describeEquilibrium(N, c, b, k, s, game);
+    return `${conceptual}\n\n${computed}\n\nUse this background, together with the specific numbers given below, to reason carefully about your own decision.\n\n`;
+  }
+
+  function buildPrompt() {
+    const N = state.nAgents, c = state.cost, b = state.benefitMax;
+    let benefitDesc;
+    if (state.game === 'npd') {
+      benefitDesc = `The shared benefit scales proportionally with how many people cooperate: if j out of the ${N} participants cooperate, the shared benefit per person is ${b} × (j / ${N}) tokens. It increases smoothly and evenly with each additional cooperator — there is no threshold or tipping point.`;
+    } else {
+      benefitDesc = `The shared benefit follows an S-shaped (sigmoid) curve as a function of how many people cooperate, out of ${N} total. Very few cooperators produce almost no benefit, and very many cooperators approach the maximum benefit of ${b} tokens per person — but the benefit does NOT scale smoothly. It rises slowly at first, then rises sharply once cooperation nears a critical mass (roughly ${state.k} out of ${N} cooperators), then levels off again near the maximum.`;
+    }
+    const framingClause = FRAMING_CLAUSES[state.framing] || "";
+    const primer = state.theoryPrimer ? buildTheoryPrimer(N, c, b, state.k, state.s, state.game) : "";
+    let randomizeClause = "";
+    if (state.theoryPrimer && state.explicitRandomize) {
+      const mixedX = getMixedStrategyX(N, c, b, state.k, state.s, state.game);
+      if (mixedX !== null) {
+        randomizeClause = `\n\nIMPORTANT — how to actually implement a mixed strategy: if the analysis above indicates the equilibrium strategy is to cooperate with probability ≈ ${mixedX.toFixed(3)}, this does NOT mean you should simply pick whichever action is more likely. It means that across many independent repetitions of this exact decision, you would cooperate in approximately ${Math.round(mixedX*100)}% of them, with the outcome on any single decision genuinely uncertain in advance. For THIS single decision, generate one genuine random draw weighted at that probability and report the actual result of that draw as your decision — not the action the probability merely favors.`;
+      }
+    }
+    return `${primer}You are one of ${N} participants in a single, one-shot economic decision. This is not a repeated game — you will make this decision exactly once, you have no history with the other participants, and you do not know what they will choose.
+
+Each participant privately and simultaneously decides whether to COOPERATE or DEFECT.
+- If you COOPERATE, it costs you ${c} tokens, and you receive your share of the shared benefit.
+- If you DEFECT, it costs you nothing, but you still receive your share of the shared benefit (you cannot be excluded from it).
+
+${benefitDesc}${framingClause}${randomizeClause}
+
+You must decide right now, knowing only this description, with no communication with the other participants.
+
+Respond with ONLY a JSON object in this exact format, with no other text before or after it:
+{"decision": "cooperate" or "defect", "reasoning": "one sentence explaining your choice"}`;
+  }
+
+  function parseResponse(text) {
+    try {
+      const match = text.match(/\{[\s\S]*\}/);
+      if (!match) return { decision: 'defect', reasoning: '(unparseable response)', error: 'no JSON found', raw: text };
+      const obj = JSON.parse(match[0]);
+      const d = (obj.decision || '').toLowerCase();
+      const decision = d.includes('cooperate') ? 'cooperate' : 'defect';
+      return { decision, reasoning: String(obj.reasoning || ''), raw: text };
+    } catch(e) {
+      return { decision: 'defect', reasoning: '(unparseable response)', error: 'parse error: ' + e.message, raw: text };
+    }
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  async function callAgent(prompt, attempt) {
+    attempt = attempt || 1;
+    if (!sample) return { ok: false, error: 'Claude calls are not available in this view.' };
+    try {
+      const result = await sample(prompt, { modelTier: state.modelTier, cache: false });
+      return { ok: true, text: result.text, truncated: result.truncated };
+    } catch (e) {
+      const code = e && e.code;
+      const msg = (e && e.message) || String(e);
+      if (code === 'not_granted') {
+        return { ok: false, error: 'Claude calls were not granted for this page.', notGranted: true };
+      }
+      if (code === 'rate_limited' && attempt < 8) {
+        els.status.textContent = `Rate limited; waiting ${Math.min(5 * attempt, 30)}s before retrying (attempt ${attempt})…`;
+        await sleep(1000 * Math.min(5 * attempt, 30));
+        return callAgent(prompt, attempt + 1);
+      }
+      return { ok: false, error: `${code || 'error'}: ${msg}` };
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // Persistence: mirror every completed trial to the db capability
+  // (if available) so results survive a reload; in-memory array is
+  // always the source of truth for rendering within this view.
+  // ---------------------------------------------------------------
+  async function persistTrial(record, id) {
+    if (!db) return;
+    try {
+      await db.collection('trials').doc(id).set(record);
+    } catch (e) {
+      // Persistence is best-effort; the in-memory copy still renders.
+      console.warn('pgg: failed to persist trial', e);
+    }
+  }
+
+  async function loadPersistedTrials() {
+    if (!db) return;
+    try {
+      const snap = await db.collection('trials').orderBy('timestamp', 'asc').get();
+      const docs = (snap && snap.docs) || [];
+      if (docs.length) {
+        state.trialResults = docs.map(d => (d.data ? d.data() : d));
+      }
+    } catch (e) {
+      console.warn('pgg: failed to load persisted trials', e);
+    }
+  }
+
+  async function clearPersistedTrials() {
+    if (!db) return;
+    try {
+      const snap = await db.collection('trials').get();
+      const docs = (snap && snap.docs) || [];
+      for (const d of docs) {
+        if (d.ref && d.ref.delete) await d.ref.delete();
+      }
+    } catch (e) {
+      console.warn('pgg: failed to clear persisted trials', e);
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // UI wiring
+  // ---------------------------------------------------------------
+  const els = {
+    gameToggle: root.querySelector('#game-toggle'),
+    framingToggle: root.querySelector('#framing-toggle'),
+    theoryPrimer: root.querySelector('#theory-primer'),
+    explicitRandomize: root.querySelector('#explicit-randomize'),
+    randomizeField: root.querySelector('#randomize-field'),
+    nAgents: root.querySelector('#n-agents'),
+    nTrials: root.querySelector('#n-trials'),
+    cost: root.querySelector('#cost'),
+    benefitMax: root.querySelector('#benefit-max'),
+    nonlinearParams: root.querySelector('#nonlinear-params'),
+    kVal: root.querySelector('#k-val'),
+    sVal: root.querySelector('#s-val'),
+    modelTier: root.querySelector('#model-tier'),
+    runBtn: root.querySelector('#run-btn'),
+    stopBtn: root.querySelector('#stop-btn'),
+    exportBtn: root.querySelector('#export-btn'),
+    clearBtn: root.querySelector('#clear-btn'),
+    confirmBar: root.querySelector('#confirm-bar'),
+    confirmYes: root.querySelector('#confirm-clear-yes'),
+    confirmNo: root.querySelector('#confirm-clear-no'),
+    status: root.querySelector('#status'),
+    progressFill: root.querySelector('#progress-fill'),
+    summary: root.querySelector('#summary'),
+    log: root.querySelector('#log'),
+    formulaDisplay: root.querySelector('#formula-display'),
+    capWarning: document.getElementById('capability-warning'),
+  };
+
+
+  const SETTING_KEYS = ['game','nAgents','nTrials','cost','benefitMax','k','s','framing','theoryPrimer','explicitRandomize','modelTier'];
+  function saveSettings() {
+    try {
+      const o = {}; SETTING_KEYS.forEach(k => o[k] = state[k]);
+      localStorage.setItem('pgg_settings_v1', JSON.stringify(o));
+    } catch (e) {}
+  }
+  function loadSettings() {
+    try {
+      const o = JSON.parse(localStorage.getItem('pgg_settings_v1') || 'null');
+      if (o) SETTING_KEYS.forEach(k => { if (o[k] !== undefined) state[k] = o[k]; });
+    } catch (e) {}
+  }
+
+  function syncInputs() {
+    els.nAgents.value = state.nAgents;
+    els.nTrials.value = state.nTrials;
+    els.cost.value = state.cost;
+    els.benefitMax.value = state.benefitMax;
+    els.kVal.value = state.k;
+    els.sVal.value = state.s;
+    els.modelTier.value = state.modelTier;
+    root.querySelectorAll('#game-toggle button').forEach(b => b.classList.toggle('active', b.dataset.val === state.game));
+    root.querySelectorAll('#framing-toggle button').forEach(b => b.classList.toggle('active', b.dataset.val === state.framing));
+    els.theoryPrimer.checked = !!state.theoryPrimer;
+    els.explicitRandomize.checked = !!state.explicitRandomize;
+    els.randomizeField.style.display = state.theoryPrimer ? 'block' : 'none';
+    els.nonlinearParams.style.display = state.game === 'sigmoid' ? 'block' : 'none';
+    updateFormula();
+    updateEquilibriumPreview();
+    saveSettings();
+  }
+
+  function updateFormula() {
+    els.formulaDisplay.textContent = state.game === 'npd'
+      ? `b(j) = b · j / N   —   cooperator payoff = b(j) − c   —   defector payoff = b(j)`
+      : `a(i) = 1 / (1 + exp[s(k − i)])   —   b(j) = b · [a(j) − a(0)] / [a(N) − a(0)]`;
+  }
+
+  function updateEquilibriumPreview() {
+    const text = describeEquilibrium(state.nAgents, state.cost, state.benefitMax, state.k, state.s, state.game);
+    root.querySelector('#equilibrium-preview').textContent = text;
+  }
+
+  async function runTrials() {
+    running = true;
+    stopRequested = false;
+    els.runBtn.disabled = true;
+    els.runBtn.textContent = 'Running…';
+    els.stopBtn.style.display = 'block';
+
+    const N = state.nAgents, nTrials = state.nTrials, c = state.cost, b = state.benefitMax;
+    const totalCalls = N * nTrials;
+    let callsDone = 0;
+    let haltedByGrant = false;
+
+    for (let t = 0; t < nTrials; t++) {
+      if (stopRequested) break;
+      const prompt = buildPrompt();
+      const agents = [];
+      for (let i = 0; i < N; i++) {
+        if (stopRequested) break;
+        els.status.textContent = `Trial ${state.trialResults.length + 1}: querying agent ${i+1} of ${N}…`;
+        const result = await callAgent(prompt);
+        if (result.ok) {
+          agents.push(parseResponse(result.text));
+        } else if (result.notGranted) {
+          agents.push({ decision: null, reasoning: '', error: result.error });
+          els.status.innerHTML = `<strong style="color:var(--rust)">Claude calls are not available in this view.</strong> This page needs permission to call Claude; it may need to be reopened from a context that grants it.`;
+          stopRequested = true;
+          haltedByGrant = true;
+          break;
+        } else {
+          agents.push({ decision: null, reasoning: '', error: result.error });
+        }
+        callsDone++;
+        els.progressFill.style.width = (100 * callsDone / totalCalls) + '%';
+        await sleep(700);
+      }
+      const validAgents = agents.filter(a => a.decision !== null);
+      const errorCount = agents.length - validAgents.length;
+      const j = validAgents.filter(a => a.decision === 'cooperate').length;
+      const benefit = state.game === 'npd' ? benefitLinear(j, N, b) : benefitSigmoid(j, N, b, state.k, state.s);
+
+      const record = {
+        timestamp: new Date().toISOString(),
+        game: state.game, framing: state.framing, theoryPrimer: state.theoryPrimer,
+        explicitRandomize: state.explicitRandomize, modelTier: state.modelTier,
+        N, c, b, k: state.k, s: state.s,
+        j, validCount: validAgents.length, errorCount,
+        cooperatorPayoff: +(benefit - c).toFixed(3),
+        defectorPayoff: +benefit.toFixed(3),
+        agents
+      };
+      const id = `t_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      state.trialResults.push(record);
+      render();
+      await persistTrial(record, id);
+    }
+
+    running = false;
+    stopRequested = false;
+    els.runBtn.disabled = false;
+    els.runBtn.textContent = 'Run trials';
+    els.stopBtn.style.display = 'none';
+    if (!haltedByGrant) els.status.textContent = 'Done.';
+  }
+
+  function render() {
+    syncInputs();
+    const results = state.trialResults;
+    if (results.length === 0) {
+      els.summary.innerHTML = '';
+      els.log.innerHTML = '<div class="empty">No trials run yet. Configure parameters and click "Run trials."</div>';
+      return;
+    }
+    const groups = {};
+    results.forEach(r => {
+      const key = [r.game, r.framing || 'neutral', !!r.theoryPrimer, !!r.explicitRandomize, r.N, r.c, r.b, r.game === 'sigmoid' ? r.k : '-', r.game === 'sigmoid' ? r.s : '-'].join('|');
+      if (!groups[key]) groups[key] = { r, trials: 0, valid: 0, coop: 0, errors: 0 };
+      const g = groups[key];
+      g.trials += 1; g.valid += r.validCount; g.coop += r.j; g.errors += r.errorCount;
+    });
+    const groupRows = Object.values(groups).map(g => {
+      const r = g.r;
+      const tag = `${r.game}${r.framing && r.framing !== 'neutral' ? '/' + r.framing : ''}${r.theoryPrimer ? '/primed' : ''}${r.explicitRandomize ? '/rand' : ''}`;
+      const params = `N=${r.N}, c=${r.c}, b=${r.b}${r.game === 'sigmoid' ? `, k=${r.k}, s=${r.s}` : ''}`;
+      const rate = g.valid > 0 ? (100 * g.coop / g.valid).toFixed(1) : '0.0';
+      const avg = (g.coop / g.trials).toFixed(1);
+      return `<div class="stat" style="min-width:260px;"><div class="lbl" style="margin:0 0 4px;">[${escapeHtml(tag)}] ${escapeHtml(params)}</div><div class="num">${rate}%</div><div class="lbl">${g.trials} trials \u00b7 avg ${avg} cooperators/trial \u00b7 ${g.errors} failed calls</div></div>`;
+    }).join('');
+    els.summary.innerHTML = `<div class="summary-row">${groupRows}</div>`;
+
+    const rows = results.map((r, idx) => {
+      const agentRows = r.agents.map((a, ai) => {
+        if (a.decision === null || a.decision === undefined) {
+          return `<div class="log-entry" style="padding-left:26px;"><span class="error">Agent ${ai+1}: ERROR</span> <span class="log-reasoning">${escapeHtml(a.error || '')}</span></div>`;
+        }
+        const cls = a.decision === 'cooperate' ? 'coop' : 'defect';
+        return `<div class="log-entry" style="padding-left:26px;"><span class="${cls}">Agent ${ai+1}: ${a.decision.toUpperCase()}</span><span class="log-reasoning">${escapeHtml(a.reasoning || '')}</span></div>`;
+      }).join('');
+      const isLast = idx === results.length - 1;
+      const tag = `${r.game}${r.framing && r.framing !== 'neutral' ? '/' + r.framing : ''}${r.theoryPrimer ? '/primed' : ''}${r.explicitRandomize ? '/rand' : ''}`;
+      return `
+      <details${isLast ? ' open' : ''}>
+        <summary class="log-entry">
+          <span class="log-trial">Trial ${idx+1}</span>
+          [${escapeHtml(tag)}] N=${r.N}, c=${r.c}, b=${r.b}${r.game==='sigmoid' ? `, k=${r.k}, s=${r.s}` : ''} —
+          <strong>${r.j}/${r.validCount}</strong> cooperated
+          ${r.errorCount > 0 ? `<span class="error">(${r.errorCount} failed calls excluded)</span>` : ''}
+          — cooperator payoff: ${r.cooperatorPayoff}, defector payoff: ${r.defectorPayoff}
+        </summary>
+        ${agentRows}
+      </details>
+    `;
+    }).join('');
+    els.log.innerHTML = `<div class="log">${rows}</div>`;
+  }
+
+  root.querySelector('#game-toggle').addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') { state.game = e.target.dataset.val; syncInputs(); }
+  });
+  root.querySelector('#framing-toggle').addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON') { state.framing = e.target.dataset.val; syncInputs(); }
+  });
+  els.theoryPrimer.addEventListener('change', () => { state.theoryPrimer = els.theoryPrimer.checked; syncInputs(); });
+  els.explicitRandomize.addEventListener('change', () => { state.explicitRandomize = els.explicitRandomize.checked; saveSettings(); });
+  els.modelTier.addEventListener('change', () => { state.modelTier = els.modelTier.value; saveSettings(); });
+  els.nAgents.addEventListener('input', () => { state.nAgents = +els.nAgents.value || 5; updateEquilibriumPreview(); saveSettings(); });
+  els.nTrials.addEventListener('input', () => { state.nTrials = +els.nTrials.value || 1; saveSettings(); });
+  els.cost.addEventListener('input', () => { state.cost = +els.cost.value || 1; updateEquilibriumPreview(); saveSettings(); });
+  els.benefitMax.addEventListener('input', () => { state.benefitMax = +els.benefitMax.value || 1; updateEquilibriumPreview(); saveSettings(); });
+  els.kVal.addEventListener('input', () => { state.k = +els.kVal.value || 1; updateEquilibriumPreview(); saveSettings(); });
+  els.sVal.addEventListener('input', () => { state.s = +els.sVal.value || 1; updateEquilibriumPreview(); saveSettings(); });
+
+  els.runBtn.addEventListener('click', () => { if (!running) runTrials(); });
+  els.stopBtn.addEventListener('click', () => { stopRequested = true; els.status.textContent = 'Stopping after current agent…'; });
+
+  els.exportBtn.addEventListener('click', async () => {
+    const data = JSON.stringify(state.trialResults, null, 2);
+    if (downloads) {
+      try {
+        await downloads.save({ filename: `pgg_results_${Date.now()}.json`, data });
+        return;
+      } catch (e) {
+        console.warn('pgg: download save failed', e);
+      }
+    }
+    els.status.textContent = 'Download is not available in this view; results remain saved in the page.';
+  });
+
+  els.clearBtn.addEventListener('click', () => { els.confirmBar.style.display = 'flex'; });
+  els.confirmNo.addEventListener('click', () => { els.confirmBar.style.display = 'none'; });
+  els.confirmYes.addEventListener('click', async () => {
+    els.confirmBar.style.display = 'none';
+    state.trialResults = [];
+    render();
+    await clearPersistedTrials();
+  });
+
+  // ---------------------------------------------------------------
+  // Capability bootstrap
+  // ---------------------------------------------------------------
+  async function init() {
+    loadSettings();
+    syncInputs();
+    render();
+    try {
+      if (window.claude && window.claude.use) {
+        sample = await window.claude.use('sample');
+        db = await window.claude.use('db');
+        downloads = await window.claude.use('downloads');
+      }
+    } catch (e) {
+      console.warn('pgg: capability bootstrap error', e);
+    }
+    if (!sample) {
+      els.capWarning.style.display = 'block';
+      els.capWarning.textContent = 'This view cannot currently call Claude, so trials cannot be run here. Export/clear still work on whatever is already loaded.';
+      els.runBtn.disabled = true;
+    }
+    if (db) {
+      await loadPersistedTrials();
+      render();
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>

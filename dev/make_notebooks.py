@@ -477,10 +477,125 @@ pd.DataFrame(rows)""",
 """md:Both strains respond roughly hyperbolically (Hill n ≈ 1), but the extra-rhlR half-saturation point is 50–100× lower. Over the autoinducer range cells actually experienced (shaded), the extra-rhlR benefit is already saturated: a strongly **concave** benefit (inflection h → 0). The control benefit is still rising almost linearly. In one large group a saturated benefit gives cooperators no advantage, and indeed the 2010 paper found that producers then declined globally even under the dilution protocol (their Fig. 2C). The *shape* of the benefit function, not relatedness alone, decided the direction of selection. That is the primer's central point, here demonstrated by deliberately engineering the shape.""",
 ])
 
+# ---------------------------------------------------------------- 06
+SETUP6 = """import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from nlpgg import llm_agents as L
+plt.rcParams["figure.dpi"] = 110
+pd.set_option("display.width", 200)"""
+
+nb6 = nb([
+"""md:# 6. Do LLM agents play the nonlinear public goods game?
+
+Companion to Yu et al., *Cooperation under linear and nonlinear public goods: one-shot experiments with LLM agents* (in preparation). **Python only**; there is no R version of this tutorial.
+
+Groups of N = 30 independent Claude agents each decided once, with no communication, whether to cooperate (pay cost c) or defect. Every player received the benefit B(j), where j is the number of cooperators. We compare the agents' choices with the equilibrium of the same game computed by `nlpgg`.
+
+* **Data:** `data/llm_agents/pgg_trials_all.json`, 259 trials and 7,770 decisions, each with the agent's short reasoning statement.
+* **Runner:** `applications/llm_agents/pgg_runner.html`, the web page that ran the trials (it contains the exact prompts).
+* **All the paper's numbers:** `python applications/llm_agents/reproduce_paper.py`.""",
+SETUP6,
+"""md:## The two games
+
+The linear game is the N-person Prisoner's Dilemma, B(j) = b j / N. The nonlinear game uses the logistic of Archetti & Scheuring (2011) with midpoint k = 15 and steepness s = 30, normalised so that B(0) = 0 and B(N) = b. This is `nlpgg`'s `logistic_benefit` with h = k/N = 0.5 and steepness s·N, so the rest of the package applies to it unchanged. With s = 30 the curve is nearly a step at 15 cooperators.""",
+"""N, b = 30, 10
+j = np.arange(N + 1)
+fig, ax = plt.subplots(1, 2, figsize=(10, 3.6))
+for game, lab in [("npd", "linear (NPD)"), ("sigmoid", "nonlinear, k=15, s=30")]:
+    ax[0].plot(j, b * L.benefit_function(game, N)(j, N), "o-", ms=3, label=lab)
+ax[0].set_xlabel("cooperators j"); ax[0].set_ylabel("benefit B(j)"); ax[0].legend(frameon=False)
+c = 4
+ax[1].plot(j, [L.payoffs(x, "sigmoid", c=c)[0] for x in j], "o-", ms=3, label="cooperator")
+ax[1].plot(j, [L.payoffs(x, "sigmoid", c=c)[1] for x in j], "o-", ms=3, label="defector")
+ax[1].set_xlabel("cooperators j"); ax[1].set_ylabel(f"payoff (c = {c})"); ax[1].legend(frameon=False)
+ax[1].set_title("nonlinear game"); plt.tight_layout()""",
+"""md:## What theory predicts
+
+If each of the other 29 players cooperates with probability x, the expected gain from one's own cooperation is
+
+g(x) = Σ<sub>m</sub> P(m of 29 cooperate) [B(m+1) − B(m)].
+
+Cooperating pays where g(x) > c. With a near-step at 15, one's own contribution matters only if exactly 14 or 15 others cooperate, so g(x) is the probability of being **pivotal** times about b/2. Its maximum, reached at x = 0.5, is the critical cost: above it, universal defection is the only stable outcome.""",
+"""x = np.linspace(0, 1, 801)
+plt.figure(figsize=(6, 3.6))
+plt.plot(x, L.expected_gain(x, "sigmoid", b=10), label="nonlinear, b = 10")
+plt.plot(x, L.expected_gain(x, "npd", b=10), label="linear, b = 10")
+for c in (0.5, 1, 3):
+    plt.axhline(c, color="grey", lw=0.6, ls=":"); plt.text(1.01, c, f"c={c}", va="center", fontsize=8)
+plt.xlabel("probability x that each other player cooperates"); plt.ylabel("expected gain g(x)")
+plt.legend(frameon=False); plt.ylim(0, 3.3)
+print(f"critical cost, b = 10: {L.critical_cost('sigmoid', b=10):.3f}")
+print(f"critical cost, b = 20: {L.critical_cost('sigmoid', b=20):.3f}")""",
+"""pd.DataFrame([dict(b=b, c=c, **{k: v for k, v in L.predict("sigmoid", b=b, c=c).items()
+                                  if k in ("x_star", "bistable", "prediction")})
+              for b, c in [(10, 0.1), (10, 0.5), (10, 1), (10, 3), (10, 9), (20, 12)]])""",
+"""md:A stable mixed equilibrium exists only at very low cost (c < 1.44 when b = 10), and it is always bistable with universal defection. Every cost used in the main experiments except c = 1 lies in the region where theory predicts universal defection.
+
+## The data""",
+"""trials = L.load_trials("../data/llm_agents/pgg_trials_all.json")
+kept = L.analysed(trials)
+print(len(trials), "trials;", len(kept), "analysed (at least 27 of 30 valid decisions);",
+      sum(t["validCount"] for t in kept), "decisions")
+t = trials[0]
+print({k: v for k, v in t.items() if k != "agents"})
+print(t["agents"][0]["reasoning"])""",
+"""summary = L.summarise(trials)
+summary.drop(columns=["N", "k", "s", "errors"]).round(3)""",
+"""md:## Cooperation against cost
+
+Observed cooperation (with 95% Wilson intervals) for the main series, neutral framing, against the cost-to-benefit ratio c/b. The shaded region is where `nlpgg` predicts universal defection; the dashed line is the stable mixed equilibrium where one exists.""",
+"""main = summary[(summary.game == "sigmoid") & (summary.framing == "neutral")
+               & ~summary.theoryPrimer & ~summary.explicitRandomize]
+lin = summary[summary.game == "npd"]
+fig, ax = plt.subplots(figsize=(8.5, 3.8))
+for bb, mk in [(10, "o"), (20, "s")]:
+    d = main[main.b == bb]
+    ax.errorbar(d.c / bb, d.rate, yerr=[d.rate - d.ci_low, d.ci_high - d.rate], fmt=mk + "-",
+                capsize=2, label=f"nonlinear, b = {bb}")
+ax.plot(lin.c / lin.b, lin.rate, "kx", ms=8, label="linear (NPD)")
+r = np.linspace(0.001, 0.15, 60)
+ax.plot(r, [L.predict("sigmoid", b=10, c=10 * q)["x_star"] for q in r], "k--", lw=1,
+        label="stable mixed equilibrium")
+ax.axvspan(L.critical_cost("sigmoid", b=1), 1, color="grey", alpha=0.12, lw=0)
+ax.set_xlabel("cost / maximum benefit, c/b"); ax.set_ylabel("fraction cooperating")
+ax.set_xlim(0, 0.95); ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1)); plt.tight_layout()""",
+"""md:The agents respond to payoff structure (never cooperating in the linear game, always at low cost in the nonlinear one), but not as theory predicts. Cooperation is non-monotonic in cost, with a window of high cooperation (c = 6–7 at b = 10) deep inside the region where cooperating never pays, and the window moves when b is doubled.
+
+## Framing, theory and randomization (Study 2)""",
+"""s2 = summary[(summary.game == "sigmoid") & (summary.b == 10) & summary.c.isin([1, 9])]
+s2[["framing", "theoryPrimer", "explicitRandomize", "c", "cooperators", "valid", "rate",
+    "ci_low", "ci_high", "x_star"]].round(3)""",
+"""neutral = dict(game="sigmoid", framing="neutral", theoryPrimer=False, explicitRandomize=False, b=10)
+pd.DataFrame({
+    "selfish vs neutral, c=1": L.compare(trials, {**neutral, "framing": "selfish", "c": 1}, {**neutral, "c": 1}),
+    "prosocial vs neutral, c=9": L.compare(trials, {**neutral, "framing": "prosocial", "c": 9}, {**neutral, "c": 9}),
+    "primer+randomize vs neutral, c=1": L.compare(trials, {**neutral, "theoryPrimer": True, "explicitRandomize": True, "c": 1}, {**neutral, "c": 1}),
+}).T.assign(p=lambda d: d.p.map("{:.2g}".format))""",
+"""md:One sentence of framing reverses behaviour, and agents told the equilibrium probability (0.58 at c = 1) still cooperate almost every time instead of randomizing.
+
+## What the agents say
+
+Share of reasoning statements that mention being pivotal, a threshold, or dominance and free-riding.""",
+"""cells = {"NPD c=9": dict(game="npd", c=9),
+         "nonlinear c=1": {**neutral, "c": 1},
+         "nonlinear c=9": {**neutral, "c": 9},
+         "nonlinear c=1, selfish": {**neutral, "framing": "selfish", "c": 1},
+         "nonlinear c=9, prosocial": {**neutral, "framing": "prosocial", "c": 9}}
+pd.DataFrame({k: L.keyword_rates(trials, **v) for k, v in cells.items()}).T.round(3)""",
+"""md:## Your own runs
+
+Export JSON from the runner and load it the same way; `load_trials` accepts a list of files. `L.predict(game, N, b, c, k, s)` gives the equilibrium for any other parameters, for example a smaller group or a shallower curve:""",
+"""pd.DataFrame([dict(N=n, s=s, critical_cost=round(L.critical_cost("sigmoid", N=n, b=10, k=n / 2, s=s), 3),
+                   x_star_c1=round(L.predict("sigmoid", N=n, b=10, c=1, k=n / 2, s=s)["x_star"], 3))
+              for n in (10, 30) for s in (1, 30)])""",
+])
+
 for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("02_fitting_mixed_population_data.ipynb", nb2),
                    ("03_gore2009_reanalysis.ipynb", nb3),
                    ("04_wellmixed_karolyi_scheuring.ipynb", nb4),
-                   ("05_chuang_simpson_and_saturation.ipynb", nb5)]:
+                   ("05_chuang_simpson_and_saturation.ipynb", nb5),
+                   ("06_llm_agents.ipynb", nb6)]:
     nbf.write(book, OUT / name)
 print("written to", OUT)

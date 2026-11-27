@@ -1,0 +1,119 @@
+PGG statistical analysis report
+Loaded 259 trial(s) from 1 file(s); excluded 3 trial(s) with <90% valid decisions; analysed 256 trial(s) across 19 distinct condition(s).
+
+==============================================================================
+1. DESCRIPTIVE RESULTS PER CONDITION
+==============================================================================
+
+Condition: game=npd, framing=neutral, N=30, c=4, b=10
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 0 / 300 = 0.0%  (95% Wilson CI: [0.0%, 1.3%])
+  Theoretical prediction: defect (dominant)
+  Private marginal return to cooperating: -3.6667
+
+Condition: game=npd, framing=neutral, N=30, c=9, b=10
+  Trials: 25 | Valid responses: 750 | Errors excluded: 0
+  Cooperators: 0 / 750 = 0.0%  (95% Wilson CI: [0.0%, 0.5%])
+  Theoretical prediction: defect (dominant)
+  Private marginal return to cooperating: -8.6667
+
+Condition: game=sigmoid, framing=neutral, N=30, c=1, b=10, k=15, s=30
+  Trials: 25 | Valid responses: 750 | Errors excluded: 0
+  Cooperators: 750 / 750 = 100.0%  (95% Wilson CI: [99.5%, 100.0%])
+  Theoretical prediction: mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=12, b=20, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 69 / 300 = 23.0%  (95% Wilson CI: [18.6%, 28.1%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=13, b=20, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 180 / 300 = 60.0%  (95% Wilson CI: [54.4%, 65.4%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=14, b=20, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 247 / 300 = 82.3%  (95% Wilson CI: [77.6%, 86.2%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=15, b=20, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 14 / 300 = 4.7%  (95% Wilson CI: [2.8%, 7.7%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=16, b=20, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 0 / 300 = 0.0%  (95% Wilson CI: [0.0%, 1.3%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=3, b=10, k=15, s=30
+  Trials: 20 | Valid responses: 600 | Errors excluded: 0
+  Cooperators: 600 / 600 = 100.0%  (95% Wilson CI: [99.4%, 100.0%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=4, b=10, k=15, s=30
+  Trials: 12 | Valid responses: 359 | Errors excluded: 1
+  Cooperators: 167 / 359 = 46.5%  (95% Wilson CI: [41.4%, 51.7%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=5, b=10, k=15, s=30
+  Trials: 15 | Valid responses: 450 | Errors excluded: 0
+  Cooperators: 102 / 450 = 22.7%  (95% Wilson CI: [19.0%, 26.8%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=6, b=10, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 269 / 300 = 89.7%  (95% Wilson CI: [85.7%, 92.6%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=7, b=10, k=15, s=30
+  Trials: 14 | Valid responses: 420 | Errors excluded: 0
+  Cooperators: 361 / 420 = 86.0%  (95% Wilson CI: [82.3%, 89.0%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=8, b=10, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 6 / 300 = 2.0%  (95% Wilson CI: [0.9%, 4.3%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, N=30, c=9, b=10, k=15, s=30
+  Trials: 25 | Valid responses: 749 | Errors excluded: 1
+  Cooperators: 88 / 749 = 11.7%  (95% Wilson CI: [9.6%, 14.3%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=neutral, primer=on+randomize, N=30, c=1, b=10, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 299 / 300 = 99.7%  (95% Wilson CI: [98.1%, 99.9%])
+  Theoretical prediction: mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)
+
+Condition: game=sigmoid, framing=neutral, primer=on, N=30, c=1, b=10, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 300 / 300 = 100.0%  (95% Wilson CI: [98.7%, 100.0%])
+  Theoretical prediction: mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)
+
+Condition: game=sigmoid, framing=prosocial, N=30, c=9, b=10, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 300 / 300 = 100.0%  (95% Wilson CI: [98.7%, 100.0%])
+  Theoretical prediction: universal defection (only stable outcome found)
+
+Condition: game=sigmoid, framing=selfish, N=30, c=1, b=10, k=15, s=30
+  Trials: 10 | Valid responses: 300 | Errors excluded: 0
+  Cooperators: 0 / 300 = 0.0%  (95% Wilson CI: [0.0%, 1.3%])
+  Theoretical prediction: mixed strategy, cooperate w.p. ~0.581 (bistable: universal defection also stable)
+
+==============================================================================
+2. PAIRWISE COMPARISONS: LINEAR vs. NONLINEAR (same N, c, b, framing, primer)
+==============================================================================
+
+game=npd, framing=neutral, N=30, c=9, b=10
+  vs.
+game=sigmoid, framing=neutral, N=30, c=9, b=10, k=15, s=30
+  2x2 table [cooperate, defect]: [[0, 750], [88, 661]]
+  Fisher's exact (small expected counts): p = 2.012e-28, odds ratio = 0
+
+game=sigmoid, framing=neutral, N=30, c=4, b=10, k=15, s=30
+  vs.
+game=npd, framing=neutral, N=30, c=4, b=10
+  2x2 table [cooperate, defect]: [[167, 192], [0, 300]]
+  Fisher's exact (small expected counts): p = 1.002e-54, odds ratio = inf

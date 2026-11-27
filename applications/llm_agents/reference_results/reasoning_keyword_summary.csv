@@ -1,0 +1,8 @@
+cell,n_statements,pivotal_n,pivotal_pct,threshold_n,threshold_pct,dominance_n,dominance_pct
+NPD c=4 (neutral),300,0,0.0,0,0.0,76,25.3
+NPD c=9 (neutral),750,0,0.0,0,0.0,338,45.1
+Nonlinear c=1 (neutral),750,693,92.4,733,97.7,124,16.5
+Nonlinear c=9 (neutral),749,242,32.3,342,45.7,10,1.3
+Nonlinear c=1 (selfish),300,230,76.7,234,78.0,0,0.0
+Nonlinear c=9 (prosocial),300,10,3.3,295,98.3,0,0.0
+Nonlinear c=1 (primer+randomize),300,0,0.0,59,19.7,0,0.0
