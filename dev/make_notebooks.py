@@ -1,10 +1,16 @@
-"""Generate the tutorial notebooks for the nlpgg repo (run from anywhere)."""
+"""Generate the tutorial notebooks for the nlpgg repo (run from anywhere).
+
+Usage: python dev/make_notebooks.py tutorials [07 ...]
+With prefixes after the output directory, only the matching notebooks are written,
+so the executed copies of the others are not overwritten.
+"""
 import sys
 from pathlib import Path
 
 import nbformat as nbf
 
 OUT = Path(sys.argv[1])
+ONLY = sys.argv[2:]   # optional prefixes, e.g. 07, to write only those notebooks
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -589,6 +595,171 @@ Export JSON from the runner and load it the same way; `load_trials` accepts a li
 """pd.DataFrame([dict(N=n, s=s, critical_cost=round(L.critical_cost("sigmoid", N=n, b=10, k=n / 2, s=s), 3),
                    x_star_c1=round(L.predict("sigmoid", N=n, b=10, c=1, k=n / 2, s=s)["x_star"], 3))
               for n in (10, 30) for s in (1, 30)])""",
+# ---------------------------------------------------------------- 07
+nb7 = nb([
+"""md:# 7. Archetti, Ferraro & Christofori (2015): IGF-II producers in competition
+
+**Draft.** Points still to confirm with Marco Archetti are listed at the end.
+
+Mouse insulinoma cells that produce the growth factor IGF-II (+/+, producers) were mixed with cells that cannot (−/−) at 11 starting frequencies of producers (2.3–98.3%), grown for 5 days, and the frequency of producers measured again by flow cytometry (paper Fig. 3C). This was done at 10 serum concentrations (1–10% FBS), in 4 replicate experiments: 440 mixtures. Serum supplies growth factors, so more serum makes the cells' own IGF-II worth less: it raises the cost of producing relative to its benefit.
+
+These are **frequency-change** data. Unlike the growth of mixtures (mean fitness), they measure the *difference* in fitness between the two types, which is what decides the dynamics. So, unlike mixture growth, they identify the cost (relative to the benefit) and the equilibria directly. The questions:
+
+1. Does selection on producers depend on their frequency at all? A linear benefit (Hardin) says it does not.
+2. Where are the rest points at each serum level, read straight off the data?
+3. Which benefit function explains them, and does it match the paper's (a sigmoid with h = 0.2)?""",
+SETUP + """
+import warnings
+import pandas as pd
+from nlpgg import frequency as fq
+warnings.filterwarnings("ignore", category=RuntimeWarning)""",
+"""md:## The data
+
+`data/archetti2015/fig3c_frequency_change.csv` holds the values as Marco sent them: for each replicate, 11 starting frequencies × 10 columns, one per serum level. The email does not say which column is which serum level. Selection against producers is strongest in column 1 and weakest in column 10, and the paper says producers decline at high serum, so we take **column 1 = 10% serum ... column 10 = 1% serum** (to be confirmed).
+
+The lowest and highest starting frequencies (2.3% and 98.3%) end at about 3.5% and 99.5% at *every* serum level, including those where producers decline everywhere else. That looks like the detection limits of the flow cytometer, so these two rows are left out of the fits.""",
+"""COLUMN_1_IS_10_PERCENT_SERUM = True     # to be confirmed by M. Archetti
+
+d = pd.read_csv("../data/archetti2015/fig3c_frequency_change.csv")
+d["serum"] = 11 - d.column if COLUMN_1_IS_10_PERCENT_SERUM else d.column
+d["x0"] = d.initial_percent_producers / 100
+d["x1"] = d.final_percent_producers / 100
+core = d[(d.initial_percent_producers > 3) & (d.initial_percent_producers < 95)].reset_index(drop=True)
+print(len(d), "mixtures;", len(core), "used (starting frequencies 14.6-91%)")
+
+fig, axs = plt.subplots(2, 5, figsize=(13, 5.4), sharex=True, sharey=True)
+for ax, (s, q) in zip(axs.ravel(), d.groupby("serum")):
+    m = q.groupby("x0").x1.mean()
+    ax.plot([0, 1], [0, 1], color="grey", lw=0.8)
+    ax.plot(q.x0, q.x1, "o", ms=2.5, color="grey", alpha=0.5)
+    ax.plot(m.index, m.values, "-", color="C3" if (m.values - m.index.to_numpy()).mean() > 0 else "C0")
+    ax.set_title(f"{s}% serum", fontsize=9)
+for ax in axs[1]: ax.set_xlabel("start")
+for ax in axs[:, 0]: ax.set_ylabel("after 5 days")
+plt.tight_layout()""",
+"""md:Points above the diagonal: producers increased. At high serum they decline from every start; at low serum they increase from every start; in between, the direction depends on where they start.
+
+## 1. Selection read straight off the data
+
+Under the replicator dynamics the log-odds of producers changes at rate β(x), the fitness difference between producers and non-producers. So the change in log-odds over the experiment, plotted against the frequency halfway along the path, is a direct estimate of the selection gradient, with no model (`fq.selection_from_frequencies`).""",
+"""core["beta"], core["xm"] = fq.selection_from_frequencies(core.x0, core.x1)
+cmap = plt.get_cmap("coolwarm")
+fig, ax = plt.subplots(figsize=(7, 4.5))
+for s, q in core.groupby("serum"):
+    m = q.groupby("x0")[["xm", "beta"]].mean()
+    ax.plot(m.xm, m.beta, "o-", ms=3, color=cmap((10 - s) / 9), label=f"{s}%")
+ax.axhline(0, color="k", lw=0.8)
+ax.set_xlabel("producer frequency (midpoint of path)"); ax.set_ylabel("selection on producers\\n(change in log-odds per 5 days)")
+ax.legend(title="serum", ncol=2, frameon=False, fontsize=8, bbox_to_anchor=(1, 1));""",
+"""md:Two things are visible at once.
+
+* **Serum shifts the whole curve up or down.** That is what a change in the cost does: β(x) = (benefit part) − cost. The paper's experimental logic holds.
+* **Within each serum level the curve is not flat**, so selection depends on frequency. It falls between about 15% and 70% producers (producers do relatively worse as they become commoner) and then rises again above 75%.
+
+Where a curve crosses zero, the population is at rest. `fq.rest_points_from_frequencies` finds the crossings of the replicate-mean curve:""",
+"""rows = []
+for s, q in core.groupby("serum"):
+    piv = q.pivot(index="replicate", columns="x0", values="x1")
+    rp = fq.rest_points_from_frequencies(piv.columns.values, piv.values)
+    rows.append(dict(serum=s, stable=[round(x, 2) for x, st in rp if st],
+                     unstable=[round(x, 2) for x, st in rp if not st]))
+pd.DataFrame(rows).set_index("serum").T""",
+"""md:At 4–6% serum the data show a **stable mixture** of producers and non-producers, and it moves down as serum (the cost) goes up: about 71% at 4% serum, 50% at 5%, 23% at 6%. That is the paper's central prediction, now read directly off the data. At 4–7% serum there is also an **unstable point** at 75–88% producers: start above it and producers increase towards fixation. The sigmoid benefit in the paper does not predict that second point.
+
+## 2. Linear or nonlinear?
+
+Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size is set to n = 30, as in the paper's Fig. 3; with these data the equilibria barely change with n, because the scale of the benefit absorbs it.""",
+"""n = 30
+fits = {k: fq.fit_frequency_change(core.x0, core.x1, core.serum, n=n, kind=k)
+        for k in ("linear", "power", "logistic", "double_logistic")}
+# benchmark with no benefit model at all: any shape in x, shifted by serum
+g = core.groupby("x0").beta.transform("mean"); k_ = core.groupby("serum").beta.transform("mean")
+rss_np = float(((core.beta - (g + k_ - core.beta.mean())) ** 2).sum()); m = len(core); kp = 9 + 10 - 1
+aicc_np = m * np.log(rss_np / m) + 2 * kp + 2 * kp * (kp + 1) / (m - kp - 1)
+best = min(f.aicc for f in fits.values())
+tab = pd.DataFrame([dict(model=kk, parameters=f.n_params, RSS=round(f.rss, 2), dAICc=round(f.aicc - best, 1))
+                    for kk, f in fits.items()]
+                   + [dict(model="any shape + serum shift (no model)", parameters=kp, RSS=round(rss_np, 2),
+                           dAICc=round(aicc_np - best, 1))])
+tab""",
+"""md:* The linear model is rejected by about 195 AICc units: selection clearly depends on frequency.
+* A single sigmoid (logistic) or power benefit does **no better than linear**. Neither can make selection fall and then rise again with frequency.
+* A **double sigmoid** (two steps, already in the package for the wolf data) fits as well as an unconstrained curve, with fewer parameters.""",
+"""f = fits["double_logistic"]
+print(f.summary())
+xs = np.linspace(0.01, 0.99, 300)
+fig, ax = plt.subplots(1, 2, figsize=(12, 4.3))
+for s, q in core.groupby("serum"):
+    col = cmap((10 - s) / 9)
+    mm = q.groupby("x0")[["xm", "beta"]].mean()
+    ax[0].plot(mm.xm, mm.beta, "o", ms=3, color=col)
+    ax[0].plot(xs, f.beta(xs, s), "-", color=col, lw=1)
+ax[0].axhline(0, color="k", lw=0.8); ax[0].set_xlabel("producer frequency"); ax[0].set_ylabel("selection on producers")
+ax[0].set_title("fitted double sigmoid (lines) and data (points)", fontsize=9)
+i = np.arange(n + 1)
+ax[1].plot(i / n, f.benefit(i, n), "o-", ms=3, label="double sigmoid (fitted)")
+ax[1].plot(i / n, make_benefit("logistic", h=0.2, s=10)(i, n), "--", label="paper: sigmoid h = 0.2, s = 10")
+ax[1].set_xlabel("fraction of producers in the group"); ax[1].set_ylabel("benefit b"); ax[1].legend(frameon=False)
+plt.tight_layout()""",
+"""md:The fitted benefit is not far from linear overall, but it bends twice: it is **concave** at first (each extra producer adds a little less than the one before) and **convex** near full production (each extra producer adds more). That is an inverted S, close to the opposite of the paper's sigmoid, whose benefit is almost saturated once 40% of the group produces. The convex part sits at the edge of the allowed range (h2 = 1.5): the data show only the start of a second step.
+
+What it predicts at each serum level (c is the cost as a fraction of the maximum benefit):""",
+"""rows = []
+for s in sorted(core.serum.unique()):
+    eq = f.equilibria(s)
+    rows.append(dict(serum=s, c=round(f.c(s), 3),
+                     stable=[round(e.x, 2) for e in eq if e.stable],
+                     unstable=[round(e.x, 2) for e in eq if not e.stable]))
+pd.DataFrame(rows).set_index("serum")""",
+"""md:* **High serum (9–10%)**: producers are lost from any start.
+* **7–8%**: producers are lost unless they start above about 91–96%, in which case they go to fixation.
+* **5–6%**: a stable mixture (41% at 5% serum, 15% at 6%) *and* fixation of producers above an unstable point at 77–85%. Which one a population reaches depends on where it starts.
+* **Low serum (1–4%)**: producers go to fixation from any start.
+
+The model and the model-free crossings agree roughly: stable mixtures of 41% and 15% at 5% and 6% serum (50% and 23% read off the data), and unstable points near 80%. At 4% serum the model-free stable point (71%) and unstable point (75%) are so close that the fitted curve passes just above zero and the two merge.
+
+## 3. The paper's parameters
+
+The paper illustrated Fig. 3 with a sigmoid of h = 0.2, s = 10, n = 30. Holding that shape and fitting only its scale and the costs:""",
+"""from scipy.optimize import least_squares
+lev = sorted(core.serum.unique()); idx = np.searchsorted(lev, core.serum)
+b_pub = make_benefit("logistic", h=0.2, s=10)
+G = dyn.benefit_gradient(core.xm.to_numpy(), b_pub, n)
+r = least_squares(lambda v: core.beta - (v[0] * G - v[1:][idx]), np.r_[1, np.full(10, 0.3)],
+                  bounds=(np.r_[0, [0] * 10], np.r_[1e4, [50] * 10]))
+kp = 11; rss = 2 * r.cost
+aicc_pub = m * np.log(rss / m) + 2 * kp + 2 * kp * (kp + 1) / (m - kp - 1)
+print(f"dAICc vs double sigmoid = {aicc_pub - best:.0f}; vs linear = {aicc_pub - fits['linear'].aicc:.0f}")""",
+"""md:The published shape fits worse than no frequency dependence at all. Its steep benefit gradient at low frequencies predicts much stronger selection for rare producers than was observed, and it predicts that selection keeps falling at high frequencies, where it rises. The paper's qualitative claims (a stable mixture whose frequency falls as the cost rises) are confirmed; its benefit curve is not.
+
+## 4. How sure are we?
+
+A residual bootstrap of the double-sigmoid fit (100 replicates) for the two serum levels with a predicted stable mixture:""",
+"""pred = np.array([f.beta(np.array([x]), s)[0] for x, s in zip(core.xm, core.serum)])
+res = core.beta.to_numpy() - pred
+rng = np.random.default_rng(1)
+start = [[f.params[k] for k in ("h1", "s1", "h2", "s2", "w")]]
+out = {5: [], 6: []}
+for _ in range(100):
+    x1b = 1 / (1 + np.exp(-(fq.logit(core.x0) + pred + rng.choice(res, res.size))))
+    fb = fq.fit_frequency_change(core.x0, x1b, core.serum, n=n, kind="double_logistic", starts=start)
+    for s in out:
+        eq = fb.equilibria(s)
+        out[s].append((next((e.x for e in eq if e.stable and 0 < e.x < 1), np.nan),
+                       next((e.x for e in eq if not e.stable and 0.5 < e.x < 1), np.nan)))
+for s, v in out.items():
+    v = np.array(v)
+    print(f"{s}% serum: stable mixture in {np.mean(~np.isnan(v[:, 0])):.0%} of replicates, "
+          f"90% interval {np.nanpercentile(v[:, 0], [5, 95]).round(2)}; "
+          f"upper unstable point {np.nanpercentile(v[:, 1], [5, 95]).round(2)}")""",
+"""md:At 5% serum the stable mixture is robust. At 6% serum it is marginal: in some replicates the cost is just high enough to remove it. The upper unstable point is well determined in both.
+
+## Caveats and open questions
+
+1. **Which column is which serum level?** The notebook assumes column 1 = 10% serum. If the order is the other way round, set the flag above to `False`; the conclusions about shape would not change, only the labels.
+2. **Detection limits.** The 2.3% and 98.3% mixtures end at about 3.5% and 99.5% whatever the serum. Were the starting frequencies measured by flow cytometry too, or set when seeding? If the measurements have a floor and a ceiling, the points near 83–91% may also be biased upwards, and the second rise of the benefit (and the unstable point near 80%) would need checking. Correcting for a plausible floor (3.5%) and ceiling (99.7%) does not remove the rise in these data.
+3. **The + IGF-II panel** (5% serum with exogenous IGF-II) of Fig. 3C is not in these data.
+4. **The midpoint approximation.** The fit equates the change in log-odds over 5 days with β at the midpoint of the path. Tests on simulated competitions recover the equilibria to within a few per cent.""",
 ])
 
 for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
@@ -596,6 +767,9 @@ for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("03_gore2009_reanalysis.ipynb", nb3),
                    ("04_wellmixed_karolyi_scheuring.ipynb", nb4),
                    ("05_chuang_simpson_and_saturation.ipynb", nb5),
-                   ("06_llm_agents.ipynb", nb6)]:
+                   ("06_llm_agents.ipynb", nb6),
+                   ("07_archetti2015_igf2.ipynb", nb7)]:
+    if ONLY and not any(name.startswith(k) for k in ONLY):
+        continue
     nbf.write(book, OUT / name)
 print("written to", OUT)

@@ -25,6 +25,22 @@ remains the reference version, with R alongside it. The files are in the git his
 * **New tutorial** `tutorials/06_llm_agents.ipynb` (Python only).
 * 15 new tests (59 in total), including a check that `reproduce_paper.py` matches the outputs of the original
   analysis scripts and that `nlpgg` gives the same equilibria as the paper's own solver.
+### Draft: IGF-II reanalysis (Archetti, Ferraro & Christofori 2015)
+
+* **New data** `data/archetti2015/fig3c_frequency_change.csv`: producer frequency after 5 days of
+  competition from 11 starting frequencies at 10 serum levels, 4 replicates (Fig. 3C), supplied by
+  Marco Archetti.
+* **New module** `nlpgg.frequency` (Python only for now): `fit_frequency_change` fits a shared benefit
+  function and one cost per condition to changes in producer frequency; `rest_points_from_frequencies`
+  reads rest points straight off the data. Tests recover the equilibria of simulated competitions.
+* **New tutorial 07** (draft; 06 is reserved for Marco's tutorial). At 4–6% serum the data show stable
+  mixtures that fall as serum rises (71%, 50%, 23%), as the paper predicted. Frequency-independent
+  selection (linear benefit) is rejected by about 195 AICc units. A single sigmoid does no better than
+  linear; a double sigmoid (concave, then convex near full production) fits as well as an unconstrained
+  curve and also explains a second, unstable rest point near 80% producers. The paper's sigmoid
+  (h = 0.2, s = 10) fits worse than no frequency dependence.
+* `dev/make_notebooks.py` takes optional notebook prefixes (`python dev/make_notebooks.py tutorials 07`)
+  so one notebook can be regenerated without overwriting the executed copies of the others.
 
 ### Code review by Marco Archetti: fixes and a theory module
 

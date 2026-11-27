@@ -10,6 +10,10 @@ Candidate papers to reanalyse with the NLPGG data-fitting tool. The papers aren'
 
 ## Core microbial cases (frequency-only, fit the existing templates)
 
+- [ ] **Archetti, Ferraro & Christofori 2015 PNAS** (IGF-II, mouse insulinoma cells). Fig. 3C competition data from Marco; draft in `tutorials/07_archetti2015_igf2.ipynb`. (Fig. 4C mixture growth dropped: Marco says those data may not be reliable.) Stable mixtures at 4–6% serum read straight off the data; linear rejected; a double sigmoid fits, the paper's sigmoid does not. To confirm with Marco:
+  - [ ] Column order: is column 1 = 10% serum?
+  - [ ] Were starting frequencies measured by flow cytometry? (2.3% and 98.3% mixtures look like detection limits)
+  - [ ] Could the rise in selection at 83–91% producers be a measurement ceiling?
 - [ ] **MacLean et al. 2010 PLoS Biol** (yeast invertase, SUC2). Productivity of mixtures vs cooperator frequency peaks at an intermediate mix, so `fit_mean_fitness` and `fit_type_fitness` apply directly. Same system as Gore 2009. In Zotero with PDF. Data: digitise from figures.
 - [ ] **Ross-Gillespie et al. 2007 Am Nat** (*P. aeruginosa* pyoverdine). Cheater relative fitness and mixed-culture productivity both fall with cheater frequency. The authors explain this through kin selection; a saturating benefit gives the same pattern with no population structure. Relative fitness only, so b and c are only partly identifiable. Not in Zotero (free PDF on Andy Gardner's site). Data: digitise.
 - [ ] **Smith, Van Dyken & Zee 2010 Science** (*Myxococcus*, generalised Hamilton's rule). The authors already allow non-additive b and c, so this is a validation case: does an explicit NLPGG fit recover their result? In Zotero with PDF. Data: digitise or check the supplement.
