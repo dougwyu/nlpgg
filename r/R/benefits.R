@@ -21,10 +21,20 @@ NULL
 #' @export
 logistic_benefit <- function(i, n, h, s) {
   if (s < .S_LINEAR) return(i / n)
-  l0 <- .logistic(0, n, h, s)
-  ln <- .logistic(n, n, h, s)
-  (.logistic(i, n, h, s) - l0) / (ln - l0)
+  # [l(i) - l(0)] / [l(n) - l(0)] simplifies exactly to
+  #   sinh(s i/2n) cosh(s (1-h)/2) / [sinh(s/2) cosh(s (i/n - h)/2)],
+  # evaluated here in log space. The direct form divides 0 by 0 when the curve is saturated
+  # at both ends (e.g. h = -0.4, s = 150, inside the fitting bounds); this one does not.
+  a <- abs(s)
+  b <- exp(.log_sinh(a * i / (2 * n)) - .log_sinh(a / 2) +
+           .log_cosh(a * (1 - h) / 2) - .log_cosh(a * (i / n - h) / 2))
+  # exact values lie in [0, 1]; pmin only removes rounding just above 1
+  ifelse(i <= 0, 0, ifelse(i >= n, 1, pmin(b, 1)))
 }
+
+# log(sinh(x)) for x >= 0 (-Inf at 0) and log(cosh(x)), without overflow
+.log_sinh <- function(x) suppressWarnings(x + log1p(-exp(-2 * x)) - log(2))
+.log_cosh <- function(x) abs(x) + log1p(exp(-2 * abs(x))) - log(2)
 
 #' @rdname benefits
 #' @export

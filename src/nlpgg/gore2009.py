@@ -164,15 +164,30 @@ def log_misfit(eq, chis, theta, model="mean-field", floor=3e-5):
     return float(L)
 
 
-def fit_equilibria(eq, chis, fixed: dict | None = None, model="mean-field", x0=None):
-    """Fit (log10_eps, alpha, kappa, log10_G0) to the equilibrium data by
-    minimising ``log_misfit`` (Nelder-Mead).  Parameters named in ``fixed`` are
-    held at the given values.  Returns (params dict, misfit)."""
-    from scipy.optimize import minimize
+# Search limits for fit_equilibria: log10_eps from -3 to -0.5 keeps n = 1/eps between about
+# 3 and 1000 in the full game; G0 (glucose % equivalent to full hydrolysis) up to 10 %.
+FIT_BOUNDS = {"log10_eps": (-3.0, -0.5), "alpha": (0.01, 1.0), "kappa": (0.01, 10.0),
+              "log10_G0": (-6.0, 1.0)}
+
+
+def fit_equilibria(eq, chis, fixed: dict | None = None, model="mean-field", x0=None,
+                   bounds: dict | None = None, seed: int = 1, maxiter: int = 1000):
+    """Fit (log10_eps, alpha, kappa, log10_G0) to the equilibrium data by minimising
+    ``log_misfit``.  Parameters named in ``fixed`` are held at the given values.
+
+    The search is global (seeded differential evolution within ``bounds``, default
+    ``FIT_BOUNDS``, followed by a bounded local polish), because the misfit has plateaus
+    and several local minima: a local search from one starting point stops short of the
+    best fit on Gore et al.'s data.  ``x0`` (in the order above), if given, is clipped to
+    the bounds and used as one member of the starting population.  With ``alpha`` fixed
+    at 1 every prediction is 0 or 1, so the misfit is a step function and only its value,
+    not the fitted eps and kappa, is meaningful.  Returns (params dict, misfit)."""
+    from scipy.optimize import differential_evolution
 
     names = ["log10_eps", "alpha", "kappa", "log10_G0"]
-    start = dict(zip(names, x0 or [-2.0, 0.15, 0.3, 0.0]))
     fixed = fixed or {}
+    lim = dict(FIT_BOUNDS)
+    lim.update(bounds or {})
     free = [k for k in names if k not in fixed]
 
     def theta(v):
@@ -180,6 +195,11 @@ def fit_equilibria(eq, chis, fixed: dict | None = None, model="mean-field", x0=N
         d.update(zip(free, v))
         return [d[k] for k in names]
 
-    res = minimize(lambda v: log_misfit(eq, chis, theta(v), model), [start[k] for k in free],
-                   method="Nelder-Mead", options=dict(maxiter=800, xatol=1e-3, fatol=1e-3))
+    box = [lim[k] for k in free]
+    start = None
+    if x0 is not None:
+        s0 = dict(zip(names, x0))
+        start = [min(max(s0[k], lo), hi) for k, (lo, hi) in zip(free, box)]
+    res = differential_evolution(lambda v: log_misfit(eq, chis, theta(v), model), box,
+                                 x0=start, seed=seed, tol=1e-10, maxiter=maxiter, polish=True)
     return dict(zip(names, theta(res.x))), float(res.fun)

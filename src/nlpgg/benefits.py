@@ -44,8 +44,30 @@ def logistic_benefit(i, n: int, h: float, s: float) -> np.ndarray:
     i = np.asarray(i, dtype=float)
     if s < _S_LINEAR:
         return i / n
-    l0, ln = _logistic(0, n, h, s), _logistic(n, n, h, s)
-    return (_logistic(i, n, h, s) - l0) / (ln - l0)
+    # [l(i) - l(0)] / [l(n) - l(0)] simplifies exactly to
+    #   sinh(s i/2n) cosh(s (1-h)/2) / [sinh(s/2) cosh(s (i/n - h)/2)],
+    # evaluated here in log space.  The direct form divides 0 by 0 when the curve is
+    # saturated at both ends (e.g. h = -0.4, s = 150, inside the fitting bounds) and
+    # loses accuracy before that; this one is accurate to ~1e-13 relative throughout.
+    a = abs(s)
+    with np.errstate(divide="ignore"):
+        b = np.exp(_log_sinh(a * i / (2 * n)) - _log_sinh(a / 2)
+                   + _log_cosh(a * (1 - h) / 2) - _log_cosh(a * (i / n - h) / 2))
+    # exact values lie in [0, 1]; the clip only removes rounding just above 1
+    return np.where(i <= 0, 0.0, np.where(i >= n, 1.0, np.minimum(b, 1.0)))[()]
+
+
+def _log_sinh(x):
+    """log(sinh(x)) for x >= 0 (-inf at 0), without overflow."""
+    x = np.asarray(x, dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return x + np.log1p(-np.exp(-2 * x)) - np.log(2.0)
+
+
+def _log_cosh(x):
+    """log(cosh(x)) without overflow."""
+    x = np.abs(np.asarray(x, dtype=float))
+    return x + np.log1p(np.exp(-2 * x)) - np.log(2.0)
 
 
 def linear_benefit(i, n: int) -> np.ndarray:

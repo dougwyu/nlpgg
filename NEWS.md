@@ -1,9 +1,42 @@
 # News
 
-Changes to nlpgg, newest first. Python and R are versioned together; both are at
+Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
 ## 2026-11-27
+
+### Gore fit and logistic benefit: fixes found while testing the Mathematica version
+
+* **Mathematica version restored**, now tested in Mathematica 15.0.1: all five notebooks run
+  without error messages, and the Gore fits agree with Python and R (the full-game fit in
+  notebook 3 is limited to 150 generations, so it stops at 16.6). Fixes: the logistic benefit
+  and binomial weights in log space (division by zero and underflow messages in notebook 2);
+  the same bounded global search for the Gore fit, with trial points reflected back inside
+  the limits; a compiled mean-field Gore equilibrium (a fit now takes about a minute instead
+  of 15–20); one hour per cell in `run_checks.wls`.
+* **Fixed: the Gore fit stopped short of the best fit** (Python, R and Mathematica). A local
+  Nelder–Mead search from one starting point is replaced by a seeded global search
+  (differential evolution, then a bounded local polish) within fixed limits (`gore2009.FIT_BOUNDS` in
+  Python, `gore_fit_bounds` in R). Python and R now give the same misfits in tutorial 3:
+  mean-field 14.36 (was 14.9 in Python), full game 16.47 (16.8 in Python, 18.3 in R),
+  linear benefit 199.0 (233 / 207) and κ = 1 142.6 (211 / 212). The conclusions are
+  unchanged; κ is now 0.13 in both (about 1/7 of the measured cost). The R search is written
+  in base R, so there is no new dependency. `x0` is now optional and seeds one member of the
+  starting population.
+* **Fixed: the logistic benefit divided 0 by 0** when the curve is saturated at both ends,
+  for example h = −0.4 and s = 150, which is inside the fitting bounds (Python, R and
+  Mathematica). It
+  now uses the exact closed form sinh(s i/2n) cosh(s(1−h)/2) / [sinh(s/2) cosh(s(i/n−h)/2)]
+  in log space, accurate to about 1e-13 relative. Tutorial 6 gives identical output.
+* Tutorial 3 (Python and R): new results table, and two caveats in the text. With α = 1
+  every prediction is 0 or 1, so only the misfit of the linear fit is meaningful, not its ε
+  and κ. The κ = 1 fit ends at the upper limits of ε and G0; with much wider limits its
+  misfit falls to about 105, but only at ε ≈ 0.44, far from Gore et al.'s 0.01.
+* Two new Python tests (61 in total) and two new R tests.
+* Checked: the other Python fits (`fit_mean_fitness`, `fit_type_fitness`,
+  `fit_benefit_curve`) reach the same optimum from 40 random starting points on the
+  tutorial 2 and Chuang et al. data, except for negligible differences (< 0.02% in RSS)
+  in two poorly determined power-benefit fits with the cost free.
 
 ### Mathematica version removed
 
@@ -76,8 +109,7 @@ The review and the scripts behind its numbers are in `dev/review_checks/`.
 * No tutorial result changes, except the fitted steepness in tutorial 2 at n = 3 and 5
   (where it is poorly determined); the equilibria there are unchanged.
 
-Still to do from the review: wording on what mean fitness can identify, several starting
-points in the Gore fit (κ ≈ 0.13, not 0.17), AICc, the founder-weighting option, tutorial 5
+Still to do from the review: wording on what mean fitness can identify, AICc, the founder-weighting option, tutorial 5
 with a cost term, tutorial 6, and porting `theory` to R.
 
 ## 2026-11-26
