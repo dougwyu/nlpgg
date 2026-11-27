@@ -25,22 +25,34 @@ remains the reference version, with R alongside it. The files are in the git his
 * **New tutorial** `tutorials/06_llm_agents.ipynb` (Python only).
 * 15 new tests (59 in total), including a check that `reproduce_paper.py` matches the outputs of the original
   analysis scripts and that `nlpgg` gives the same equilibria as the paper's own solver.
+
 ### Draft: IGF-II reanalysis (Archetti, Ferraro & Christofori 2015)
 
-* **New data** `data/archetti2015/fig3c_frequency_change.csv`: producer frequency after 5 days of
-  competition from 11 starting frequencies at 10 serum levels, 4 replicates (Fig. 3C), supplied by
-  Marco Archetti.
+* **New data** `data/archetti2015/fig3c_frequency_change.csv`: the values Marco Archetti sent for
+  Fig. 3C (frequency after 5 days of competition from 11 starting frequencies at 10 serum levels,
+  4 replicates), unchanged. The columns are named `initial_percent` and `final_percent` because it is
+  not yet certain which cell type they count: they match the published figure only as 100% minus the
+  value, with column k = k% serum (checked point by point against the figure). To be confirmed by Marco.
 * **New module** `nlpgg.frequency` (Python only for now): `fit_frequency_change` fits a shared benefit
   function and one cost per condition to changes in producer frequency; `rest_points_from_frequencies`
   reads rest points straight off the data. Tests recover the equilibria of simulated competitions.
-* **New tutorial 07** (draft; 06 is reserved for Marco's tutorial). At 4–6% serum the data show stable
-  mixtures that fall as serum rises (71%, 50%, 23%), as the paper predicted. Frequency-independent
-  selection (linear benefit) is rejected by about 195 AICc units. A single sigmoid does no better than
-  linear; a double sigmoid (concave, then convex near full production) fits as well as an unconstrained
-  curve and also explains a second, unstable rest point near 80% producers. The paper's sigmoid
-  (h = 0.2, s = 10) fits worse than no frequency dependence.
+  Frequencies of 0 or 100% (or beyond) raise a clear error unless `clip=` is given.
+* **New tutorial 07** (draft, following the published figure's coding). At 4–7% serum the data show an
+  unstable threshold at low producer frequency that rises with serum (12% to 25%) and, at 5–7%, a
+  stable mixture that falls with serum (77%, 50%, 29%), until both vanish at 8%: the bistability the
+  paper describes. Frequency-independent selection (linear benefit) is rejected by about 190 AICc
+  units; a single sigmoid removes most of the misfit and reproduces these rest points, and a double
+  sigmoid fits slightly better. The rest points are the same for any group size from 3 to 30, but the
+  group size, the costs and the steepness of the benefit are not identified. The paper's illustrative
+  sigmoid (h = 0.2, s = 10, n = 30) fits worse than no frequency dependence. A bootstrap over whole
+  replicate experiments replaces the residual bootstrap. The caveats include Marco's notes that the
+  cell lines are not isogenic and that the cells grew as spatially structured monolayers.
+* An earlier version of this draft read the values as % producers with column 1 = 10% serum. That
+  gave the mirror-image result (a stable mixture and an unstable point near 80%), which contradicts the
+  figure and the paper's text; it can be reproduced with `FIGURE_CODING = False` in the notebook.
 * `dev/make_notebooks.py` takes optional notebook prefixes (`python dev/make_notebooks.py tutorials 07`)
-  so one notebook can be regenerated without overwriting the executed copies of the others.
+  so one notebook can be regenerated without overwriting the executed copies of the others. Fixed a
+  missing bracket that stopped the script from running.
 
 ### Code review by Marco Archetti: fixes and a theory module
 

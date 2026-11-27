@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 59 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 63 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | 37 tests against values from the Python version; `R CMD check` passes cleanly |
 
 Both share the datasets in `data/` and give the same numbers. Random numbers differ, so
@@ -118,7 +118,7 @@ same content; tutorial 6 is Python only.
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
-| `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: stable mixtures read straight off competition data at 10 serum levels; linear rejected; a double-sigmoid benefit, not the paper's sigmoid, explains a second (unstable) rest point near 80% (Python only) |
+| `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving apart from each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified. Data coding to be confirmed (Python only) |
 
 ## Applications: LLM agents
 

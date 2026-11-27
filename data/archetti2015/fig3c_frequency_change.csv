@@ -1,4 +1,4 @@
-replicate,column,initial_percent_producers,final_percent_producers,source
+replicate,column,initial_percent,final_percent,source
 1,1,2.3,3.5,"Archetti, Ferraro & Christofori 2015 PNAS (doi:10.1073/pnas.1414653112), Fig. 3C; raw values from M. Archetti (email, 27 Nov 2026)"
 1,2,2.3,4.07,"Archetti, Ferraro & Christofori 2015 PNAS (doi:10.1073/pnas.1414653112), Fig. 3C; raw values from M. Archetti (email, 27 Nov 2026)"
 1,3,2.3,4.0,"Archetti, Ferraro & Christofori 2015 PNAS (doi:10.1073/pnas.1414653112), Fig. 3C; raw values from M. Archetti (email, 27 Nov 2026)"

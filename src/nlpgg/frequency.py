@@ -58,18 +58,39 @@ def _expit(z):
     return 1.0 / (1.0 + np.exp(-np.asarray(z, float)))
 
 
-def selection_from_frequencies(x0, x1, T: float = 1.0):
+def _open_interval(p, name: str, clip):
+    """Check that frequencies lie strictly in (0, 1), or clip them there.
+
+    Measured frequencies can read 0 or 100% (or slightly beyond, e.g. 100.2% from
+    a flow cytometer), where the log-odds are infinite.  With ``clip=None`` such
+    values raise an error that says how many there are; with ``clip=eps`` they
+    are moved to [eps, 1 - eps].
+    """
+    p = np.asarray(p, float)
+    if clip is not None:
+        return np.clip(p, clip, 1.0 - clip)
+    bad = ~((p > 0) & (p < 1))
+    if bad.any():
+        raise ValueError(f"{int(bad.sum())} value(s) of {name} are not strictly between 0 and 1 "
+                         f"(e.g. {p[bad].ravel()[:3].tolist()}); pass clip=eps to move them "
+                         f"to [eps, 1 - eps]")
+    return p
+
+
+def selection_from_frequencies(x0, x1, T: float = 1.0, clip=None):
     """Observed selection on producers from initial and final frequencies.
 
     Returns (beta_hat, x_mid): the change in log-odds per unit time and the
     midpoint of the path on the log-odds scale.  Frequencies must lie strictly
-    between 0 and 1.
+    between 0 and 1, unless ``clip`` is given (see ``_open_interval``).
     """
+    x0 = _open_interval(x0, "x0", clip)
+    x1 = _open_interval(x1, "x1", clip)
     l0, l1 = logit(x0), logit(x1)
     return (l1 - l0) / T, _expit((l0 + l1) / 2)
 
 
-def rest_points_from_frequencies(x0, x1):
+def rest_points_from_frequencies(x0, x1, clip=None):
     """Rest points read directly off frequency-change data, with no benefit model.
 
     ``x0`` are the starting frequencies (sorted, one per mixture) and ``x1`` the
@@ -78,10 +99,13 @@ def rest_points_from_frequencies(x0, x1):
     between neighbouring starting frequencies; a rest point is where it changes
     sign, stable where it goes from + to - with increasing x.
 
+    Frequencies of exactly 0 or 1 (or beyond) need ``clip``, as in
+    ``selection_from_frequencies``.
+
     Returns a list of (x, stable) tuples, interior points only.
     """
-    x0 = np.asarray(x0, float)
-    x1 = np.atleast_2d(np.asarray(x1, float))
+    x0 = _open_interval(x0, "x0", clip)
+    x1 = np.atleast_2d(_open_interval(x1, "x1", clip))
     d = (logit(x1) - logit(x0)[None, :]).mean(axis=0)
     out = []
     for k in range(len(x0) - 1):
@@ -150,7 +174,8 @@ class FrequencyFit:
 
 
 def fit_frequency_change(x0, x1, condition, n: int, kind: str = "logistic",
-                         T: float = 1.0, starts=None, cost_nonnegative: bool = True) -> FrequencyFit:
+                         T: float = 1.0, starts=None, cost_nonnegative: bool = True,
+                         clip=None) -> FrequencyFit:
     """Fit a benefit function and one cost per condition to frequency changes.
 
     Parameters
@@ -173,8 +198,12 @@ def fit_frequency_change(x0, x1, condition, n: int, kind: str = "logistic",
         Starting values for the benefit parameters (defaults in ``FAMILIES``).
     cost_nonnegative : bool
         Constrain every kappa to be >= 0 (default).
+    clip : float, optional
+        Move frequencies of 0 or 1 (or beyond) to [clip, 1 - clip].  Without
+        it such values raise an error.  The log-odds of clipped values depend on
+        the choice of ``clip``, so check that the conclusions do not.
     """
-    beta, xm = selection_from_frequencies(x0, x1, T)
+    beta, xm = selection_from_frequencies(x0, x1, T, clip=clip)
     cond = np.asarray(condition)
     levels = list(dict.fromkeys(cond.tolist()))
     idx = np.array([levels.index(c) for c in cond.tolist()])

@@ -57,3 +57,15 @@ def test_recovers_equilibria_from_simulated_competition():
         assert len(est) == len(true)
         for t, e in zip(true, est):
             assert e == pytest.approx(t, abs=0.06)
+
+
+def test_frequencies_at_0_or_1_need_clip():
+    with pytest.raises(ValueError, match="clip"):
+        selection_from_frequencies([0.5, 0.9], [0.6, 1.002])
+    beta, _ = selection_from_frequencies([0.5, 0.9], [0.6, 1.002], clip=0.001)
+    assert np.all(np.isfinite(beta))
+    assert beta[1] == pytest.approx(logit(0.999) - logit(0.9))
+    # producers rise from 10%, fall from 50%, and reach 100% from 90%
+    rp = rest_points_from_frequencies([0.1, 0.5, 0.9], [[0.2, 0.4, 1.0]], clip=0.001)
+    assert [st for _, st in rp] == [True, False]
+    assert 0.1 < rp[0][0] < 0.5 < rp[1][0] < 0.9
