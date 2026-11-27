@@ -165,7 +165,9 @@ bracketRoot[f_, a0_, b0_] := Module[{a = N[a0], b = N[b0], fa, m, fm, it = 0},
 (* rest points from gradient values gs on grid xs; g is the numerical gradient for refinement *)
 equilibriaFromGrid[xs_List, gs_List, g_] := Module[{idx, gn, interior},
   gn[zz_?NumericQ] := g[zz];
-  idx = Select[Range[2, Length[xs] - 2], (gs[[#]] == 0. || gs[[#]] gs[[# + 1]] < 0) &];
+  (* scan every grid cell, including the first and the last: a root closer to 0 or 1 than
+     one grid step must not be missed *)
+  idx = Select[Range[1, Length[xs] - 1], ((# > 1 && gs[[#]] == 0.) || gs[[#]] gs[[# + 1]] < 0) &];
   interior = Map[
     Function[k,
       If[gs[[k]] == 0.,
@@ -173,6 +175,7 @@ equilibriaFromGrid[xs_List, gs_List, g_] := Module[{idx, gn, interior},
         <|"x" -> bracketRoot[gn, xs[[k]], xs[[k + 1]]],
           "stable" -> TrueQ[gs[[k]] > 0]|>]],
     idx];
+  interior = Select[interior, 0 < #["x"] < 1 &];
   Join[{<|"x" -> 0., "stable" -> TrueQ[gs[[1]] < 0]|>}, interior,
     {<|"x" -> 1., "stable" -> TrueQ[gs[[-1]] > 0]|>}]];
 

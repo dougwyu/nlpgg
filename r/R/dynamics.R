@@ -63,12 +63,16 @@ replicator_rhs <- function(x, b, n, c) x * (1 - x) * selection_gradient(x, b, n,
   L <- length(xs)
   xe <- 0
   st <- gs[1] < 0
-  for (k in 2:(L - 2)) {
-    if (gs[k] == 0) {
+  # scan every grid cell, including the first and the last: a root closer to
+  # 0 or 1 than one grid step must not be missed
+  for (k in 1:(L - 1)) {
+    if (k > 1 && gs[k] == 0) {
       xe <- c(xe, xs[k]); st <- c(st, gs[k - 1] > 0 && gs[k + 1] < 0)
     } else if (gs[k] * gs[k + 1] < 0) {
       r <- stats::uniroot(g, c(xs[k], xs[k + 1]), tol = 1e-13)$root
-      xe <- c(xe, r); st <- c(st, gs[k] > 0)
+      if (r > 0 && r < 1) {
+        xe <- c(xe, r); st <- c(st, gs[k] > 0)
+      }
     }
   }
   data.frame(x = c(xe, 1), stable = c(st, gs[L] > 0))

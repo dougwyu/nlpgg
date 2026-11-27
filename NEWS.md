@@ -3,6 +3,34 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-11-27
+
+### Code review by Marco Archetti: fixes and a theory module
+
+The review and the scripts behind its numbers are in `dev/review_checks/`.
+
+* **Fixed:** binomial probabilities overflowed for groups larger than about 1,030, giving
+  silently wrong gradients, equilibria and fits (Python only; now computed in log space).
+* **Fixed:** rest points closer to 0 or 1 than one grid step (1/2000) were not reported
+  (Python, R and Mathematica). Example: the Volunteer's dilemma with n = 3,000 and c = 0.5
+  has a stable mixture at 0.00023.
+* **New module `nlpgg.theory`** (Python): the five outcomes of an S-shaped benefit
+  (`classify_outcome`, `outcome_map`); the slope rule, which finds rest points from any
+  growth curve of mixtures (`rest_points_from_growth_curve`); the prediction that mixtures
+  grow fastest above the stable mixture (`growth_peak_check`); the exact family of
+  parameters that fit mixture growth equally well but predict different outcomes
+  (`equivalent_fits`); largest group size with producers; `aicc`, `multistart` and
+  `bootstrap_equilibria`. Based on Archetti (in preparation).
+* 22 new Python tests (44 in total) and one new R test.
+* `mathematica/run_checks.wls` runs every cell of every Mathematica notebook and logs the
+  error messages to one file.
+* No tutorial result changes, except the fitted steepness in tutorial 2 at n = 3 and 5
+  (where it is poorly determined); the equilibria there are unchanged.
+
+Still to do from the review: wording on what mean fitness can identify, several starting
+points in the Gore fit (κ ≈ 0.13, not 0.17), AICc, the founder-weighting option, tutorial 5
+with a cost term, tutorial 6, and porting `theory` to R and Mathematica.
+
 ## 2026-11-26
 
 ### Video storyboard

@@ -103,6 +103,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `nlpgg.fit` | fitting to three kinds of data, AIC comparison with the linear null model, group-size profiles, (n, c) conclusion maps |
 | `nlpgg.wellmixed` | Károlyi & Scheuring: pairwise-comparison agent-based model, variable group size, density dependence |
 | `nlpgg.founders` | groups founded by a Poisson number of individuals (Simpson's paradox) |
+| `nlpgg.theory` | exact results as checks on data (Python only for now): the five outcomes of an S-shaped benefit, the slope rule and the growth-peak prediction, parameter sets that fit mixture growth equally well, largest group size, AICc, multi-start and bootstrap helpers |
 | `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
 | `nlpgg.plotting` | figures in the style of manuscript Figs. 2 and 3 |
 

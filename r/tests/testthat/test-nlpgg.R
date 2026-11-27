@@ -104,3 +104,12 @@ test_that("agent-based models behave", {
                                    generations = 150, seed = 1)
   expect_equal(mean(utils::tail(dd$n, 50)), 600, tolerance = 0.05)
 })
+
+test_that("rest points closer to 0 or 1 than one grid step are found", {
+  # Volunteer's dilemma, n = 3000, c = 0.5: x* = 1 - c^(1/(n-1)) = 0.000231,
+  # inside the first grid cell (0, 1/2000)
+  e <- equilibria(make_benefit("threshold", k = 1), 3000, 0.5)
+  expect_equal(nrow(e), 3)
+  expect_equal(e$x[2], 1 - 0.5^(1 / 2999), tolerance = 1e-4)
+  expect_true(e$stable[2])
+})

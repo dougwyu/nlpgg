@@ -4,3 +4,4 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+mathematica/run_checks_log.txt

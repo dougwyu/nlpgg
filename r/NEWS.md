@@ -1,3 +1,8 @@
+# nlpgg (R) development
+
+* Fixed: `equilibria()` and `equilibria_of()` missed rest points closer to 0 or 1 than one
+  grid step (found in Marco Archetti's code review, November 2026).
+
 # nlpgg (R) 0.1.0
 
 * First R version of nlpgg: a pure base-R port of the Python package.

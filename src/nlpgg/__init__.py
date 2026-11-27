@@ -2,7 +2,7 @@
 
 Companion code to Archetti, Scheuring & Yu, "A Primer on Nonlinear Public Goods".
 """
-from . import benefits, dynamics, fit, founders, gore2009, wellmixed
+from . import benefits, dynamics, fit, founders, gore2009, theory, wellmixed
 from .benefits import make_benefit
 from .dynamics import (benefit_gradient, critical_cost, equilibria, gradient,
                        mean_fitness, phase_table, stable_interior_equilibria)

@@ -26,18 +26,21 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import brentq
-from scipy.special import comb
+from scipy.stats import binom as _binom
 
 from .benefits import BenefitFn
 
 
 def binom_pmf(m: int, x) -> np.ndarray:
-    """Matrix of binomial probabilities p_{i,m}(x), shape (len(x), m+1)."""
+    """Matrix of binomial probabilities p_{i,m}(x), shape (len(x), m+1).
+
+    Computed with scipy.stats.binom, which works in log space: the direct product
+    comb(m, i) x**i (1-x)**(m-i) overflows for m above about 1030 (rows of inf or
+    of zeros, silently).
+    """
     x = np.atleast_1d(np.asarray(x, dtype=float))[:, None]
     i = np.arange(m + 1)[None, :]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        p = comb(m, i) * x ** i * (1.0 - x) ** (m - i)
-    return np.nan_to_num(p)
+    return _binom.pmf(i, m, x)
 
 
 def _bvals(b: BenefitFn, n: int) -> np.ndarray:
@@ -105,13 +108,16 @@ def equilibria_of(grad_fn, grid: int = 2001) -> list[Equilibrium]:
     xs = np.linspace(0.0, 1.0, grid)
     g = np.asarray(grad_fn(xs), dtype=float)
     out = [Equilibrium(0.0, bool(g[0] < 0))]
-    for k in range(1, grid - 2):
+    # scan every grid cell, including the first and the last: a root closer to
+    # 0 or 1 than one grid step must not be missed
+    for k in range(grid - 1):
         lo, hi = g[k], g[k + 1]
-        if lo == 0.0:
+        if k > 0 and lo == 0.0:
             out.append(Equilibrium(float(xs[k]), bool(g[k - 1] > 0 > g[k + 1])))
         elif lo * hi < 0:
             r = brentq(f, xs[k], xs[k + 1], xtol=1e-12)
-            out.append(Equilibrium(float(r), bool(lo > 0 > hi)))
+            if 0.0 < r < 1.0:
+                out.append(Equilibrium(float(r), bool(lo > 0 > hi)))
     out.append(Equilibrium(1.0, bool(g[-1] > 0)))
     return out
 
