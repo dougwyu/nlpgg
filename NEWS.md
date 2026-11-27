@@ -16,6 +16,11 @@ Changes to nlpgg, newest first. Python and R are versioned together; both are at
 * Numbered 08 because 07 is taken by the IGF-II reanalysis (in progress).
 * Its numbers are the same as in Marco's executed notebook. Only the wording, the table layout and
   one label changed.
+* **Wording fixed** (review point 3): the README, the docstring of `fit.py` and the R help for the
+  fitting functions said mean fitness "barely" separates the cost from the benefit curve. It cannot
+  separate them at all: moving a straight line from the cost into the benefit leaves the growth
+  curve exactly unchanged but moves the equilibria. The text now says so and points to the slope
+  rule and `fit_type_fitness`. No code or results changed.
 
 ### Mathematica version removed
 
@@ -60,8 +65,7 @@ The review and the scripts behind its numbers are in `dev/review_checks/`.
 * No tutorial result changes, except the fitted steepness in tutorial 2 at n = 3 and 5
   (where it is poorly determined); the equilibria there are unchanged.
 
-Still to do from the review: wording on what mean fitness can identify, several starting
-points in the Gore fit (κ ≈ 0.13, not 0.17), AICc, the founder-weighting option, tutorial 5
+Still to do from the review: several starting points in the Gore fit (κ ≈ 0.13, not 0.17), AICc, the founder-weighting option, tutorial 5
 with a cost term, and porting `theory` to R. (Tutorial 6 of the review is now tutorial 08.)
 
 ## 2026-11-26

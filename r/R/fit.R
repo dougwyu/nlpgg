@@ -14,8 +14,11 @@
 #' starting points. Standard errors come from a numerical Jacobian; AIC is
 #' m log(RSS/m) + 2k, as in the Python package.
 #'
-#' Identifiability: from mean fitness alone, group size n and steepness s trade off, and
-#' the cost term is partly absorbed by the benefit curve. Treat n as known, or use
+#' Identifiability: from mean fitness alone, group size n and steepness s trade off. The
+#' cost is not identified at all: moving a straight line from the cost into the benefit
+#' leaves the growth curve exactly unchanged, but moves the equilibria. The conclusion
+#' therefore needs the cost in units of growth, or fitness measured separately for the two
+#' types (\code{fit_type_fitness()}). Treat n as known, or use
 #' \code{profile_group_size()} and \code{conclusion_map_fits()}.
 #'
 #' @param n group size

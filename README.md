@@ -196,8 +196,12 @@ polynomial of $b$, minus a linear cost term,
 ```
 
 which is what growth of mixtures estimates (`fit_mean_fitness`). Because averaging smooths
-$b$, mean fitness alone barely separates $n$ from the steepness $s$, or $c$ from the
-curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all three.
+$b$, mean fitness alone barely separates $n$ from the steepness $s$. It cannot separate $c$
+from the curve at all: moving a straight line from the cost into the benefit leaves
+$\overline{W}(x)$ exactly unchanged, but moves the equilibria (`theory.equivalent_fits`;
+tutorial 08). Rest points are where the growth curve has slope $(n-1)$ times the cost in
+units of growth, so the conclusion needs that cost. Fitting $W_C$ and $W_D$ separately
+(`fit_type_fitness`) identifies all three.
 
 **Variants included.**
 
