@@ -160,6 +160,12 @@ Compare Gore’s mean-field model, the full random-group game with
 $n = 1/\varepsilon$, a **linear** benefit ($\alpha = 1$, the Hardin null
 model), and $\kappa = 1$ (costs exactly as measured).
 
+The misfit has plateaus and several local minima, so
+`gore_fit_equilibria()` uses a seeded global search (differential
+evolution within the limits in `gore_fit_bounds`) rather than a local
+search from one starting point. The full game is the slowest fit (a few
+minutes).
+
 ``` r
 fits <- list(
   "mean-field" = gore_fit_equilibria(eq, chis, x0 = c(-2, 0.16, 0.17, 0.4)),
@@ -177,9 +183,9 @@ do.call(rbind, lapply(names(fits), function(k) {
 
     ##                        model misfit     eps n_eff alpha kappa G0_pct
     ## 1                 mean-field   14.4 0.00978   102 0.152 0.134   1.54
-    ## 2 linear benefit (alpha = 1)  206.8 0.03220    31 1.000 0.012   0.14
-    ## 3  measured cost (kappa = 1)  212.1 0.03430    29 0.156 1.000   4.50
-    ## 4       full game, n = 1/eps   18.3 0.00889   113 0.104 0.141   2.61
+    ## 2 linear benefit (alpha = 1)  199.0 0.20300     5 1.000 0.286   0.05
+    ## 3  measured cost (kappa = 1)  142.6 0.31600     3 0.195 1.000  10.00
+    ## 4       full game, n = 1/eps   16.5 0.00505   198 0.174 0.126   3.36
 
 ``` r
 eq$predicted <- gore_predict_equilibria(eq, chis, fits[["mean-field"]]$params)
@@ -197,17 +203,24 @@ legend("topright", paste0(levels, "X"), col = cols, pch = 19, bty = "n", cex = 0
 
 ### What the data say
 
-- A **linear** benefit cannot fit these data. With $\alpha = 1$ the
-  gradient no longer depends on $x$, so there is no interior equilibrium
-  at all: either cooperators fix or they go extinct. The nonlinearity is
-  essential, as Gore et al. argued.
+- A **linear** benefit cannot fit these data (misfit ~14× larger). With
+  $\alpha = 1$ the gradient, $(1 - g)\varepsilon - c$, no longer depends
+  on $x$, so there is no interior equilibrium at all: either cooperators
+  fix or they go extinct. The nonlinearity is essential, as Gore et
+  al. argued. Because every prediction is then 0 or 1, the misfit is a
+  step function and many $(\varepsilon, \kappa)$ pairs fit equally well:
+  only the misfit of this row is meaningful, not its $\varepsilon$ and
+  $\kappa$.
 - With the cost scale free, the best fit recovers **Gore et al.’s own
   parameters** ($\varepsilon \approx 0.01$, so $n_{eff} \approx 100$,
   and $\alpha \approx 0.15$). The two independent measurements agree.
 - But the fit requires the histidine cost acting during competition in
-  sucrose to be only about 15% of the cost measured for growth in 2%
-  glucose ($\kappa \approx 0.13$ here; 0.17 with the Python optimiser).
-  With costs as measured, the model fails badly.
+  sucrose to be only about 1/7 of the cost measured for growth in 2%
+  glucose ($\kappa \approx 0.13$). With costs as measured, the model
+  fails badly (misfit ~10× larger). That fit ends at the upper limits of
+  $\varepsilon$ and $G_0$; with much wider limits its misfit falls to
+  about 105, but only at $\varepsilon \approx 0.44$, far from Gore et
+  al.’s 0.01.
 - Even the best fit misses by about an order of magnitude at high
   histidine, and its response to added glucose is much flatter than
   observed. The full random-group game does not fit better than Gore’s

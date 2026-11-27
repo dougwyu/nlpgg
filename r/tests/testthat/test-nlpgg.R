@@ -113,3 +113,23 @@ test_that("rest points closer to 0 or 1 than one grid step are found", {
   expect_equal(e$x[2], 1 - 0.5^(1 / 2999), tolerance = 1e-4)
   expect_true(e$stable[2])
 })
+
+test_that("logistic benefit matches the direct formula and survives saturation", {
+  i <- 0:10
+  for (hs in list(c(0.4, 10), c(0.2, 3), c(0.9, 40), c(1.3, 0.5))) {
+    lg <- function(j) 1 / (1 + exp(hs[2] * (hs[1] - j / 10)))
+    expect_equal(logistic_benefit(i, 10, hs[1], hs[2]), (lg(i) - lg(0)) / (lg(10) - lg(0)),
+                 tolerance = 1e-10)
+  }
+  v <- logistic_benefit(i, 10, -0.4, 150)  # the direct formula gives 0/0 here
+  expect_true(all(is.finite(v))); expect_equal(v[1], 0); expect_equal(v[11], 1)
+  expect_true(all(diff(v) >= -1e-12))
+})
+
+test_that("Gore fit finds the global optimum with alpha fixed (as in Python)", {
+  gr <- read.csv(nlpgg_data("gore2009/growth_vs_histidine_supfig6.csv"))
+  eq <- read.csv(nlpgg_data("gore2009/equilibria_supfig12.csv"))
+  f <- gore_fit_equilibria(eq, gore_histidine_costs(gr), fixed = list(alpha = 1),
+                           x0 = c(-1.5, 1, 0.01, -1))
+  expect_equal(f$misfit, 199.0368, tolerance = 1e-6)
+})

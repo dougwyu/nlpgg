@@ -126,3 +126,24 @@ def test_gore_glucose_reduces_cooperation():
     x1 = gore2009.equilibrium(c=0.01, g=1e-3)
     assert x1 < x0
     assert gore2009.equilibrium(c=0.01, model="full") > 0
+
+
+def test_logistic_matches_direct_formula_and_survives_saturation():
+    i = np.arange(11)
+    for h, s in [(0.4, 10), (0.2, 3), (0.9, 40), (1.3, 0.5)]:
+        lg = lambda j: 1 / (1 + np.exp(s * (h - j / 10)))
+        direct = (lg(i) - lg(0)) / (lg(10) - lg(0))
+        assert np.allclose(make_benefit("logistic", h=h, s=s)(i, 10), direct, rtol=1e-10, atol=0)
+    # saturated at both ends: the direct formula gives 0/0 here
+    v = make_benefit("logistic", h=-0.4, s=150)(i, 10)
+    assert np.all(np.isfinite(v)) and v[0] == 0 and v[-1] == 1 and np.all(np.diff(v) >= -1e-12)
+
+
+def test_gore_fit_finds_global_optimum_with_alpha_fixed():
+    import pandas as pd
+    from pathlib import Path
+    d = Path(__file__).resolve().parent.parent / "data" / "gore2009"
+    eq = pd.read_csv(d / "equilibria_supfig12.csv")
+    chis = gore2009.histidine_costs(pd.read_csv(d / "growth_vs_histidine_supfig6.csv"))
+    _, L = gore2009.fit_equilibria(eq, chis, fixed=dict(alpha=1.0), x0=[-1.5, 1, 0.01, -1])
+    assert L == pytest.approx(199.0368, abs=1e-3)   # local Nelder-Mead stopped at 233

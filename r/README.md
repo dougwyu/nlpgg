@@ -74,8 +74,8 @@ Differences, by design:
 
 * Fits solve the intercept and scale exactly at each step and optimise the nonlinear
   parameters with L-BFGS-B from several starting points. On the test data they reproduce the
-  Python estimates; on harder problems (the Gore fit) R's optimiser can find a slightly lower
-  misfit than Python's.
+  Python estimates. The Gore fit uses a seeded global search (differential evolution) in both
+  languages and gives the same misfits.
 * Random numbers differ, so simulated datasets and single simulation runs differ in detail.
 
 ## Keeping in step with the other versions

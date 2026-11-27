@@ -1,5 +1,12 @@
 # nlpgg (R) development
 
+* Fixed: `gore_fit_equilibria()` used one local Nelder–Mead search and stopped short of the
+  best fit (misfits 207 and 212 instead of 199 and 143 for the linear and kappa = 1 fits,
+  18.3 instead of 16.5 for the full game). It now uses a seeded global search
+  (differential evolution in base R, then L-BFGS-B) within `gore_fit_bounds`, and gives the
+  same misfits as Python. `x0` is optional; `maxit` now counts generations.
+* Fixed: `logistic_benefit()` divided 0 by 0 when the curve is saturated at both ends (for
+  example h = -0.4, s = 150). It now uses an exact closed form evaluated in log space.
 * Fixed: `equilibria()` and `equilibria_of()` missed rest points closer to 0 or 1 than one
   grid step (found in Marco Archetti's code review, November 2026).
 
