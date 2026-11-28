@@ -682,7 +682,7 @@ This is the pattern the paper describes and its Fig. 3A–B predict: a stable mi
 
 ## 3. Linear or nonlinear?
 
-Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size *n* is unknown; section 4 shows that the fit and the equilibria are the same for any *n* from 3 to 30. We use *n* = 3, which fits as well as any and gives a steep sigmoid with costs that rise with serum. It is too small to be a literal group; section 4 shows what happens at realistic group sizes.""",
+Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size *n* is unknown; section 4 shows that the fit and the equilibria are the same for any *n* from 3 to 30. We use *n* = 3, which fits as well as any and gives a steep sigmoid with costs that rise with serum. It is too small to be a literal group; sections 4 and 5 show what happens at realistic group sizes.""",
 """n = 3
 fits = {k: fq.fit_frequency_change(core.x0, core.x1, core.serum, n=n, kind=k)
         for k in ("linear", "power", "logistic", "double_logistic")}
@@ -767,10 +767,10 @@ prof["dAICc"] = (prof.aicc - prof.aicc.min()).round(1)
 pd.concat({"dAICc": prof.pivot(index="n", columns="s", values="dAICc"),
            "A": prof.pivot(index="n", columns="s", values="A").round(0)}, axis=1)""",
 """md:* At *n* = 3 any steepness from 2 to 8 fits equally well: three steps do not pin down the curve. The steep sigmoid of section 3 is one of many equivalent ones.
-* From *n* = 10 up, the best fits are **nearly linear** (*s* ≈ 0.5; the free fits in the table above). A clearly S-shaped benefit (*s* = 4) is worse by about 16 AICc units at *n* = 10 and by 30–37 at *n* = 30–100; *s* = 8 is worse by 150–290.
+* From *n* = 10 up, with groups formed at random, the best fits are **nearly linear** (*s* ≈ 0.5; the free fits in the table above). A clearly S-shaped benefit (*s* = 4) is worse by about 16 AICc units at *n* = 10 and by 30–37 at *n* = 30–100; *s* = 8 is worse by 150–290.
 * The nearly linear fits need a benefit scale *A* in the hundreds to thousands (change in log-odds over 5 days), growing with *n*. Each step of the benefit is then cancelled by the cost to within a few per cent, and the hump in selection is the small remainder.
 
-Neither end works as a literal description. A group of 3 gives plausible sizes for the benefit and the cost but is too small; a realistic group fits only through an enormous benefit almost exactly cancelled by an enormous cost. What the data do fix is the selection gradient: close to a parabola that peaks near half producers and stays at about half its peak at both ends. With random groups of 3, every benefit function gives a parabola; with large groups, the gradient follows the slope of the benefit curve, and the slope of a logistic is a parabola only in its nearly linear limit (steeper ones give a bell shape, with flat tails, that fits worse). Two explanations remain open. The groups may be effectively small because the populations were spatially structured (caveat 4): if a cell's neighbourhood varies from cell to cell much more than random mixing allows, a well-mixed model can mimic that only with a small group. Or the benefit is not sigmoid. These data cannot tell the two apart, so *n* = 3 is best read as an effective group size, not a count of the cells that share IGF-II.
+Neither end works as a literal description. A group of 3 gives plausible sizes for the benefit and the cost but is too small; a realistic group fits only through an enormous benefit almost exactly cancelled by an enormous cost. What the data do fix is the selection gradient: close to a parabola that peaks near half producers and stays at about half its peak at both ends. With random groups of 3, every benefit function gives a parabola; with large groups, the gradient follows the slope of the benefit curve, and the slope of a logistic is a parabola only in its nearly linear limit (steeper ones give a bell shape, with flat tails, that fits worse). The costs here are limited to 50 (the fit's default), and from *n* = 4 up they reach that limit: without it the fits drift towards a still straighter benefit with a still larger scale. Two explanations remain open. One is positive assortment, since the populations were spatially structured (caveat 4; section 5). The other is that the benefit is not sigmoid. These data cannot tell the two apart, so *n* = 3 is best read as an effective group size, not a count of the cells that share IGF-II.
 
 The same results drawn as steps, as in the video (`video/`): the *n* = 3 fit as a staircase (A), each step against the cost at each serum level (B), the steps averaged over random groups with the data in the same units (C), and a realistic group of 30 (D).""",
 """f3 = fits["logistic"]                                    # n = 3
@@ -863,7 +863,53 @@ e.text(30.3, .2, f"Orange: best S-shaped fit\\nat n = 30 (s = 4),\\nworse by {a4
 for ax in axs.ravel():
     ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout(h_pad=2.2, w_pad=2.5)""",
-"""md:## 5. The paper's illustrative curve
+"""md:## 5. Positive assortment
+
+The cells grew as monolayers (caveat 4), so a producer's neighbours are probably more often producers than random mixing would give: **positive assortment**. `fq.fit_frequency_change(..., rho=)` adds it. Each group draws its own producer fraction from a beta distribution with mean *x*, so group-mates share a type more often than chance would give; *ρ* is the relatedness (*ρ* = 0: random groups). Group compositions are then beta-binomial instead of binomial (`fq.assorted_gradient`).
+
+Assortment does two things:
+
+* **It gives producers more of their own benefit.** With a straight benefit this is all it does: selection becomes the constant (1 + *ρ*(*n* − 1))/*n* times the benefit scale, minus the cost (Hamilton's rule). Producers then win or lose at every frequency, with no threshold and no stable mixture. So assortment cannot replace a curved benefit in explaining Fig. 3C.
+* **It makes group compositions vary more.** Some groups are mostly producers and others mostly non-producers, whatever the population frequency. Averaged over that wider spread, a steep sigmoid gives the broad hump in selection that, in random groups of 30, only a nearly straight benefit gives.
+
+Section 4 found that a realistic group without assortment fits only with an enormous benefit nearly cancelled by an enormous cost. So compare the models both with the default limits (cost up to 50, benefit scale up to 10,000, both as change in log-odds per 5 days) and with limits of plausible size (cost up to 5, scale up to 10; the *n* = 3 fit has costs of 0.2–1.4 and a scale of 3). ΔAICc is against the *n* = 3 fit of section 3:""",
+"""starts = [[0.5, s] for s in (1.0, 4.0, 15.0)]
+plaus = dict(kappa_max=5.0, A_max=10.0)
+rows, af = [], {}
+for label, kw in [("n = 3, random groups", dict(n=3)),
+                  ("n = 30, random groups", dict(n=30)),
+                  ("n = 30, random groups, plausible limits", dict(n=30, **plaus)),
+                  ("n = 30, assortment, plausible limits", dict(n=30, rho=None, **plaus)),
+                  ("n = 30, assortment, cost up to 10, scale up to 20", dict(n=30, rho=None, kappa_max=10.0, A_max=20.0))]:
+    fr = fq.fit_frequency_change(core.x0, core.x1, core.serum, kind="logistic", starts=starts, **kw)
+    kap = np.array(list(fr.kappa.values()))
+    rows.append(dict(model=label, parameters=fr.n_params, dAICc=round(fr.aicc - fits["logistic"].aicc, 1),
+                     s=round(fr.params["s"], 2), rho=round(fr.rho, 2), A=round(fr.A, 1),
+                     cost=f"{kap.min():.2f}-{kap.max():.2f}",
+                     rest_points_5pct=[round(e.x, 2) for e in fr.equilibria(5) if 0 < e.x < 1]))
+    af[label] = fr
+pd.DataFrame(rows).set_index("model")""",
+"""md:In the plausible fit with assortment, switch assortment off while keeping its benefit curve and its costs:""",
+"""fa = af["n = 30, assortment, plausible limits"]
+rows = []
+for s in lev:
+    row = {"serum": s}
+    for lab, r_ in (("with", fa.rho), ("without", 0.0)):
+        g = lambda z: fa.A * fq.assorted_gradient(z, fa.benefit, 30, r_) - fa.kappa[s]
+        row[f"max selection, {lab}"] = round(g(xs).max(), 2)
+        row[f"rest points, {lab}"] = [round(e.x, 2) for e in dyn.equilibria_of(g) if 0 < e.x < 1]
+    rows.append(row)
+print(f"assortment rho = {fa.rho:.2f}, s = {fa.params['s']:.2f}, h = {fa.params['h']:.2f}, A = {fa.A:.1f}")
+pd.DataFrame(rows).set_index("serum")""",
+"""md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4.
+* **Assortment rescues them.** With *ρ* ≈ 0.45 and a steep sigmoid (*s* ≈ 6.3), a group of 30 fits within 4.6 AICc units of the *n* = 3 fit, about 2 of them the penalty for the extra parameter, with the same rest points. Allowing costs up to 10 gives *ρ* ≈ 0.54 and ΔAICc 3.2.
+* **Switching assortment off makes producers lose everywhere.** With the same benefit curve and costs, selection on producers is −3.3 to −4.5 at every frequency and serum level. With assortment, it peaks at +1.05 at 1% serum and falls with serum; the curved benefit then gives a threshold and a stable mixture at 3–6% serum (0.17 and 0.77 at 5%), fixation at 1–2% and loss from 7%.
+
+So if the effective group is closer to 30 than to 3, these data say that **assortment is what keeps the producers, and the curved benefit is what makes them coexist** with non-producers. If it is closer to 3, a curved benefit does both and no assortment is needed. The data alone cannot choose; how far IGF-II acts, and how patchy the monolayers were, would.
+
+Three cautions. The costs sit at their upper limit in both assortment fits, so the limits partly set where the fit lands, and *ρ* is only roughly located (about 0.45–0.55). The direct bonus that assortment gives producers is absorbed into the costs, so its size is fixed only by those limits. And "switching assortment off" holds the fitted benefit and costs fixed; it is a statement about the model, not an experiment.
+
+## 6. The paper's illustrative curve
 
 The paper illustrated Fig. 3 with a sigmoid of h = 0.2, s = 10, n = 30. It was an illustration, not a fit. Holding that shape and fitting only its scale and the costs:""",
 """G = dyn.benefit_gradient(core.xm.to_numpy(), make_benefit("logistic", h=0.2, s=10), 30)
@@ -874,7 +920,7 @@ print(f"dAICc vs the best fit = {aicc_pub - best:.0f}; vs linear = {aicc_pub - f
 print("peak of its benefit gradient at x =", round(xs[np.argmax(dyn.benefit_gradient(xs, make_benefit('logistic', h=0.2, s=10), 30))], 2))""",
 """md:That curve fits worse than no frequency dependence. Its benefit gradient peaks at lower producer frequencies and is narrower than the hump in the data. The paper's qualitative predictions hold; this particular curve does not describe the data, which is unsurprising for a curve that was never fitted.
 
-## 6. How sure are we?
+## 7. How sure are we?
 
 Resample whole replicate experiments (200 bootstrap samples of the 4 experiments) and refit the single sigmoid:""",
 """rng = np.random.default_rng(1)
@@ -898,7 +944,7 @@ for s, v in out.items():
 1. **Selection near fixation does not respond to serum.** From 97.7% producers, the producers fall to about 96.4% at every serum level (selection about −0.5), and these are ordinary measurements (Marco Archetti). A cost that changes with serum cannot produce that, so the fits miss the stable mixture the data show at 1–2% serum. What makes non-producers gain at that frequency whatever the serum is an open question.
 2. **The 1.7% producer mixture is left out.** Near 0% producers (0.01–0.7% after 5 days above 1% serum, three readings just below 0%) the log-odds are dominated by measurement error.
 3. **The cell lines are not isogenic** (Marco Archetti). The +/+ and −/− lines differ in much more than the *Igf2* gene, so they are not strictly producers and non-producers of an otherwise identical genotype. Today such lines would be made with CRISPR, which was not available then. Growth differences unrelated to IGF-II end up in the fitted costs, and in the fitted benefit if they depend on frequency.
-4. **The populations were spatially structured** (Marco Archetti). The cells grew as monolayers, whereas the model assumes a well-mixed population with groups formed at random. In a monolayer a cell's neighbours are more often its own kind, which changes how much of its own IGF-II a producer gets back. The fitted group size and benefit are therefore effective values; the small effective *n* may reflect local neighbourhoods rather than random groups (section 4: at realistic group sizes only a nearly linear benefit, with an enormous benefit nearly cancelled by the cost, fits).
+4. **The populations were spatially structured** (Marco Archetti). The cells grew as monolayers, whereas the main fits assume groups formed at random. In a monolayer a cell's neighbours are probably more often its own kind (positive assortment). Section 5 adds assortment: for a realistic group of 30, with a benefit and costs of plausible size, it is needed. Whether the monolayers were patchy enough is an open question.
 5. **The + IGF-II panel** (5% serum with exogenous IGF-II) of Fig. 3C is not in these data.
 6. **Independence.** The AICc treats all 400 mixtures as independent, but mixtures from the same experiment share conditions, so the AICc differences are overstated. The rejection of the linear model is large enough to survive that; the smaller differences may not.
 7. **The midpoint approximation.** The fit equates the change in log-odds over 5 days with β at the midpoint of the path. Tests on simulated competitions recover the equilibria to within a few per cent.""",

@@ -70,7 +70,11 @@ remains the reference version, with R alongside it. The files are in the git his
 * **New module** `nlpgg.frequency` (Python only for now): `fit_frequency_change` fits a shared benefit
   function and one cost per condition to changes in producer frequency; `rest_points_from_frequencies`
   reads rest points straight off the data. Tests recover the equilibria of simulated competitions.
-  Frequencies of 0 or 100% (or beyond) raise a clear error unless `clip=` is given.
+  Frequencies of 0 or 100% (or beyond) raise a clear error unless `clip=` is given. Optional positive
+  assortment: `rho=` (fixed, or `None` to estimate it) makes group compositions beta-binomial with
+  relatedness rho (`assorted_gradient`); `kappa_max=` and `A_max=` set the limits on the costs and the
+  benefit scale. Tests check the limits rho = 0 and a linear benefit (Hamilton's rule), a Monte Carlo
+  simulation, and recovery of equilibria under assortment.
 * **New tutorial 07** (draft). Read straight off the data: a stable mixture at every serum level up to
   7%, falling from about 94% producers at 1% serum to 29% at 7%, and from 4% serum an unstable
   threshold that rises from 12% to 25%, until both vanish at 8%: the pattern of the paper's Fig. 3A–B.
@@ -81,8 +85,11 @@ remains the reference version, with R alongside it. The files are in the git his
   from 3 to 30, but the group size, the costs and the steepness of the benefit are not identified. At
   realistic group sizes (n = 10 to 100) only a nearly linear benefit fits, with an enormous benefit
   scale almost exactly cancelled by the cost; a clearly S-shaped benefit (s = 4) is worse by 16 to 37
-  AICc units. So the n = 3 fit is read as an effective group size, perhaps reflecting the spatial
-  structure, and whether the benefit is sigmoid at all is open. The
+  AICc units. A new section on positive assortment: with benefit and costs of plausible size, random
+  groups of 30 fail (worse than linear), but with relatedness of about 0.45 to 0.55 and a steep sigmoid
+  they fit nearly as well as n = 3; with assortment switched off, producers lose at every serum level.
+  So if the group is large, assortment keeps the producers and the curved benefit makes them coexist;
+  if it is small, the curved benefit does both. The data alone cannot tell which. The
   paper's illustrative sigmoid (h = 0.2, s = 10, n = 30) fits worse than no frequency dependence. A
   bootstrap over whole replicate experiments replaces the residual bootstrap. The caveats include
   Marco's notes that the cell lines are not isogenic and that the cells grew as spatially structured

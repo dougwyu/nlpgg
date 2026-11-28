@@ -22,6 +22,17 @@ the experiment is set equal to beta evaluated at the midpoint of the path on the
 log-odds scale.  This is accurate when beta changes little over the range of
 frequencies a mixture passes through, which tests show is good enough to recover
 equilibria to within a few per cent.
+
+Positive assortment (``rho``).  With rho > 0 groups are not formed at random:
+each group draws its own producer fraction p ~ Beta(x t, (1 - x) t) with
+t = (1 - rho) / rho, and its members are producers with probability p.  rho is
+the relatedness: the chance that a group-mate shares the focal's type exceeds
+the population frequency by rho times the remainder.  Given a focal producer
+its n - 1 group-mates are BetaBinomial(n - 1, x t + 1, (1 - x) t); given a focal
+non-producer, BetaBinomial(n - 1, x t, (1 - x) t + 1).  The benefit part of the
+gradient becomes G(x) = E[b(k + 1) | producer] - E[b(k) | non-producer]
+(``assorted_gradient``), which is the binomial G at rho = 0 and, for a linear
+benefit, the constant (1 + rho (n - 1)) / n (Hamilton's rule).
 """
 from __future__ import annotations
 
@@ -29,12 +40,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.optimize import least_squares
+from scipy.special import betaln, gammaln
 
 from . import dynamics as dyn
 from .benefits import BenefitFn, make_benefit
 
 __all__ = ["logit", "selection_from_frequencies", "rest_points_from_frequencies",
-           "FrequencyFit", "fit_frequency_change", "FAMILIES"]
+           "assorted_gradient", "FrequencyFit", "fit_frequency_change", "FAMILIES"]
 
 # name: (parameter names, lower bounds, upper bounds, starting values)
 FAMILIES = {
@@ -118,6 +130,35 @@ def rest_points_from_frequencies(x0, x1, clip=None):
     return out
 
 
+def _betabinom_pmf(N: int, a, b) -> np.ndarray:
+    """Beta-binomial probabilities of k = 0..N, shape (len(a), N + 1), in log space."""
+    k = np.arange(N + 1)[None, :]
+    a, b = np.asarray(a, float)[:, None], np.asarray(b, float)[:, None]
+    lp = (gammaln(N + 1) - gammaln(k + 1) - gammaln(N - k + 1)
+          + betaln(k + a, N - k + b) - betaln(a, b))
+    return np.exp(lp)
+
+
+def assorted_gradient(x, b: BenefitFn, n: int, rho: float) -> np.ndarray:
+    """Benefit part of the gradient with positive assortment (relatedness ``rho``).
+
+    G(x) = E[b(k + 1) | focal producer] - E[b(k) | focal non-producer], where k
+    is the number of producers among the other n - 1 members and group
+    compositions are beta-binomial (see the module docstring).  ``rho = 0`` gives
+    ``dynamics.benefit_gradient`` (random groups).
+    """
+    if not 0.0 <= rho < 1.0:
+        raise ValueError("rho must be in [0, 1)")
+    if rho == 0.0:
+        return dyn.benefit_gradient(x, b, n)
+    x = np.clip(np.atleast_1d(np.asarray(x, float)), 1e-12, 1 - 1e-12)
+    bv = np.asarray(b(np.arange(n + 1), n), float)
+    t = (1.0 - rho) / rho
+    pc = _betabinom_pmf(n - 1, x * t + 1, (1 - x) * t)
+    pd = _betabinom_pmf(n - 1, x * t, (1 - x) * t + 1)
+    return pc @ bv[1:] - pd @ bv[:-1]
+
+
 @dataclass
 class FrequencyFit:
     kind: str
@@ -129,6 +170,8 @@ class FrequencyFit:
     n_obs: int
     n_params: int
     benefit: BenefitFn = field(repr=False)
+    rho: float = 0.0      # relatedness (positive assortment); 0 = random groups
+    rho_estimated: bool = False
 
     @property
     def aic(self) -> float:
@@ -150,13 +193,16 @@ class FrequencyFit:
         x = np.asarray(x, float)
         if self.kind == "linear":
             return np.full_like(x, -self.kappa[condition])
-        return self.A * dyn.benefit_gradient(x, self.benefit, self.n) - self.kappa[condition]
+        return self.A * assorted_gradient(x, self.benefit, self.n, self.rho) - self.kappa[condition]
 
     def equilibria(self, condition):
         if self.kind == "linear":
             k = self.kappa[condition]
             return [dyn.Equilibrium(0.0, k > 0), dyn.Equilibrium(1.0, k < 0)]
-        return dyn.equilibria(self.benefit, self.n, self.c(condition))
+        c = self.c(condition)
+        if self.rho == 0.0:
+            return dyn.equilibria(self.benefit, self.n, c)
+        return dyn.equilibria_of(lambda z: assorted_gradient(z, self.benefit, self.n, self.rho) - c)
 
     def summary(self) -> str:
         lines = [f"frequency-change fit, benefit = {self.kind}, n = {self.n}",
@@ -164,6 +210,8 @@ class FrequencyFit:
                  f"RSS = {self.rss:.4g}, AICc = {self.aicc:.2f}"]
         for k, v in self.params.items():
             lines.append(f"  {k:>6} = {v:.4g}")
+        if self.rho_estimated or self.rho:
+            lines.append(f"     rho = {self.rho:.4g}" + ("" if self.rho_estimated else " (fixed)"))
         if self.kind != "linear":
             lines.append(f"  A = {self.A:.4g}")
         for cond in self.kappa:
@@ -175,7 +223,8 @@ class FrequencyFit:
 
 def fit_frequency_change(x0, x1, condition, n: int, kind: str = "logistic",
                          T: float = 1.0, starts=None, cost_nonnegative: bool = True,
-                         clip=None) -> FrequencyFit:
+                         clip=None, rho=0.0, rho_starts=(0.05, 0.4, 0.7),
+                         kappa_max: float = 50.0, A_max: float = 1e4) -> FrequencyFit:
     """Fit a benefit function and one cost per condition to frequency changes.
 
     Parameters
@@ -202,6 +251,11 @@ def fit_frequency_change(x0, x1, condition, n: int, kind: str = "logistic",
         Move frequencies of 0 or 1 (or beyond) to [clip, 1 - clip].  Without
         it such values raise an error.  The log-odds of clipped values depend on
         the choice of ``clip``, so check that the conclusions do not.
+    rho : float or None
+        Relatedness (positive assortment) within groups, in [0, 1).  The default
+        0 forms groups at random.  ``None`` estimates it (bounded to [0, 0.95]),
+        starting from each of ``rho_starts`` in turn.  Ignored for ``linear``,
+        whose selection does not depend on frequency with or without assortment.
     """
     beta, xm = selection_from_frequencies(x0, x1, T, clip=clip)
     cond = np.asarray(condition)
@@ -218,25 +272,28 @@ def fit_frequency_change(x0, x1, condition, n: int, kind: str = "logistic",
 
     names, lo, hi, default_starts = FAMILIES[kind]
     p = len(names)
-
-    def G(theta):
-        b = make_benefit(kind, **dict(zip(names, theta)))
-        return dyn.benefit_gradient(xm, b, n)
+    free_rho = rho is None
+    q = p + int(free_rho)          # index of A in the parameter vector
 
     def resid(v):
-        return beta - (v[p] * G(v[:p]) - v[p + 1:][idx])
+        b = make_benefit(kind, **dict(zip(names, v[:p])))
+        r = v[p] if free_rho else rho
+        return beta - (v[q] * assorted_gradient(xm, b, n, r) - v[q + 1:][idx])
 
     klo = 0.0 if cost_nonnegative else -50.0
-    lower = np.r_[lo, 0.0, np.full(J, klo)]
-    upper = np.r_[hi, 1e4, np.full(J, 50.0)]
+    lower = np.r_[lo, [0.0] * free_rho, 0.0, np.full(J, klo)]
+    upper = np.r_[hi, [0.95] * free_rho, A_max, np.full(J, kappa_max)]
     best = None
     for th0 in (starts or default_starts):
-        v0 = np.clip(np.r_[th0, 1.0, np.full(J, 0.3)], lower + 1e-9, upper - 1e-9)
-        r = least_squares(resid, v0, bounds=(lower, upper))
-        if best is None or r.cost < best.cost:
-            best = r
+        for r0 in (rho_starts if free_rho else [None]):
+            v0 = np.r_[th0, [r0] * free_rho, 1.0, np.full(J, 0.3)]
+            v0 = np.clip(v0, lower + 1e-9, upper - 1e-9)
+            r = least_squares(resid, v0, bounds=(lower, upper))
+            if best is None or r.cost < best.cost:
+                best = r
     v = best.x
     theta = dict(zip(names, map(float, v[:p])))
-    return FrequencyFit(kind=kind, n=n, params=theta, A=float(v[p]),
-                        kappa=dict(zip(levels, map(float, v[p + 1:]))), rss=float(2 * best.cost),
-                        n_obs=m, n_params=v.size, benefit=make_benefit(kind, **theta))
+    return FrequencyFit(kind=kind, n=n, params=theta, A=float(v[q]),
+                        kappa=dict(zip(levels, map(float, v[q + 1:]))), rss=float(2 * best.cost),
+                        n_obs=m, n_params=v.size, benefit=make_benefit(kind, **theta),
+                        rho=float(v[p]) if free_rho else float(rho), rho_estimated=free_rho)
