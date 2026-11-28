@@ -848,18 +848,19 @@ c.set_xlim(0, 1); c.set_ylim(0, .9)
 c.set_xlabel("fraction of producers"); c.set_ylabel("average step height (fraction of maximum benefit)")
 c.set_title("C. Average the steps over random groups", loc="left")
 
-# D: a realistic group of 30
+# D: a random group of 30
 e.plot(*logistic_curve(v4[0], 4, 30), color=ORANGE, lw=1.8, ls="--")
 staircase(e, b30, color="C0", lw=1.6)
 e.set_xticks(range(0, 31, 5)); e.set_xlim(-.8, 30.8); e.set_ylim(-.03, 1.06)
 e.set_xlabel("producers in a group of 30"); e.set_ylabel("benefit to each member (fraction of maximum)")
-e.set_title("D. A realistic group of 30: only a nearly straight benefit fits", loc="left")
+e.set_title("D. Random groups of 30: only a nearly straight benefit fits", loc="left")
 e.text(-.3, .97, f"Blue: best fit at n = 30 (AICc {f30.aicc - f3.aicc:+.1f} against n = 3).\\n"
        f"Steps {st30.min():.4f} to {st30.max():.4f}, costs {min(c30):.4f} to {max(c30):.4f}: the cost\\n"
        f"cancels each step to within a few per cent, and the benefit\\n"
-       f"scale A = {f30.A:.0f} (against {f3.A:.1f} at n = 3) magnifies the rest.", fontsize=9, va="top")
-e.text(30.3, .2, f"Orange: best S-shaped fit\\nat n = 30 (s = 4),\\nworse by {a4 - prof.aicc.min():.0f} AICc units",
-       fontsize=9, ha="right", va="top")
+       f"scale A = {f30.A:.0f} (against {f3.A:.1f} at n = 3) magnifies the rest.\\n"
+       "The costs sit at the fit's upper limit (section 4).", fontsize=9, va="top")
+e.text(30.3, .34, f"Orange: best S-shaped fit\\nat n = 30 (s = 4),\\nworse by {a4 - prof.aicc.min():.0f} AICc units.\\n"
+       "With positive assortment,\\na steep S fits (section 5).", fontsize=9, ha="right", va="top")
 for ax in axs.ravel():
     ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout(h_pad=2.2, w_pad=2.5)""",
@@ -901,6 +902,32 @@ for s in lev:
     rows.append(row)
 print(f"assortment rho = {fa.rho:.2f}, s = {fa.params['s']:.2f}, h = {fa.params['h']:.2f}, A = {fa.A:.1f}")
 pd.DataFrame(rows).set_index("serum")""",
+"""md:The fitted benefit, and selection with assortment on and off, at three serum levels:""",
+"""fr30 = af["n = 30, random groups"]
+fig, (a, b) = plt.subplots(1, 2, figsize=(13, 4.8))
+staircase(a, fr30.benefit(np.arange(31), 30), color="0.6", lw=1.2, ls="--")
+staircase(a, fa.benefit(np.arange(31), 30), color="C0", lw=1.8)
+a.text(1, 0.93, f"blue: with assortment (rho = {fa.rho:.2f}), s = {fa.params['s']:.1f}\\n"
+       f"dashed: random groups (section 4), s = {fr30.params['s']:.2f}", fontsize=9, va="top")
+a.set_xticks(range(0, 31, 5)); a.set_xlim(-.8, 30.8); a.set_ylim(-.03, 1.06)
+a.set_xlabel("producers in a group of 30"); a.set_ylabel("benefit to each member (fraction of maximum)")
+a.set_title("A. The fitted benefit in groups of 30, plausible limits", loc="left")
+for s in (1, 5, 10):
+    col = cmap((s - 1) / 9)
+    q = mm[mm.serum == s]
+    b.plot(q.xm, q.beta, "o", ms=4, color=col)
+    b.plot(xs, fa.A * fq.assorted_gradient(xs, fa.benefit, 30, fa.rho) - fa.kappa[s], "-", color=col, lw=1.8,
+           label=f"{s}% serum")
+    b.plot(xs, fa.A * fq.assorted_gradient(xs, fa.benefit, 30, 0.0) - fa.kappa[s], "--", color=col, lw=1.2)
+b.axhline(0, color="k", lw=0.8)
+b.text(0.5, -2.6, "dashed: assortment switched off,\\nsame benefit and costs", ha="center", fontsize=9)
+b.set_xlim(0, 1); b.set_xlabel("producer frequency")
+b.set_ylabel("selection on producers\\n(change in log-odds per 5 days)")
+b.set_title("B. Selection with assortment (solid) and without (dashed)", loc="left")
+b.legend(frameon=False, fontsize=9, loc="center right")
+for ax in (a, b):
+    ax.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()""",
 """md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4.
 * **Assortment rescues them.** With *ρ* ≈ 0.45 and a steep sigmoid (*s* ≈ 6.3), a group of 30 fits within 4.6 AICc units of the *n* = 3 fit, about 2 of them the penalty for the extra parameter, with the same rest points. Allowing costs up to 10 gives *ρ* ≈ 0.54 and ΔAICc 3.2.
 * **Switching assortment off makes producers lose everywhere.** With the same benefit curve and costs, selection on producers is −3.3 to −4.5 at every frequency and serum level. With assortment, it peaks at +1.05 at 1% serum and falls with serum; the curved benefit then gives a threshold and a stable mixture at 3–6% serum (0.17 and 0.77 at 5%), fixation at 1–2% and loss from 7%.
