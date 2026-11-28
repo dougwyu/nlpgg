@@ -682,7 +682,7 @@ This is the pattern the paper describes and its Fig. 3A–B predict: a stable mi
 
 ## 3. Linear or nonlinear?
 
-Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size *n* is unknown; section 4 shows that the fit and the equilibria are the same for any *n* from 3 to 30. We use *n* = 3, which fits as well as any and gives a steep sigmoid with costs that rise with serum.""",
+Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size *n* is unknown; section 4 shows that the fit and the equilibria are the same for any *n* from 3 to 30. We use *n* = 3, which fits as well as any and gives a steep sigmoid with costs that rise with serum. It is too small to be a literal group; section 4 shows what happens at realistic group sizes.""",
 """n = 3
 fits = {k: fq.fit_frequency_change(core.x0, core.x1, core.serum, n=n, kind=k)
         for k in ("linear", "power", "logistic", "double_logistic")}
@@ -746,11 +746,36 @@ for nn in (2, 3, 4, 5, 8, 15, 30):
 pd.DataFrame(rows).set_index("n")""",
 """md:For any *n* from 3 to 30 the fit is equally good and the rest points are the same. The benefit curve and the cost behind them are not. At *n* = 3 the fit is a steep sigmoid (*s* ≈ 8), with costs rising from about 0.06 to 0.48 of the maximum benefit between 1% and 10% serum. From *n* = 4 up it drifts to a nearly linear benefit (*s* < 0.75) with a very large scale *A*, and costs pinned near 1/*n* at the edge of the range the fit allows. Only *n* = 2 is clearly worse. As with the growth of mixtures (tutorial 2), these data fix where the rest points are, not the group size or the shape of the benefit that produces them.
 
+A group of 3 is not a realistic group for a growth factor that diffuses through the medium and reaches many neighbours; the paper's illustration used *n* = 30. So how does the steepness of the benefit fare at realistic group sizes? Hold *s* fixed, fit the inflection point *h*, the scale *A* and the costs, and compare (ΔAICc against the best entry of the table):""",
+"""lev = sorted(core.serum.unique()); idx = np.searchsorted(lev, core.serum)
+def fit_fixed_s(nn, s):
+    def resid(v):
+        G = dyn.benefit_gradient(core.xm.to_numpy(), make_benefit("logistic", h=v[0], s=s), nn)
+        return core.beta - (v[1] * G - v[2:][idx])
+    r = min((least_squares(resid, np.r_[h0, 1, np.full(10, 0.3)],
+                           bounds=(np.r_[0, 0, [0] * 10], np.r_[1, 1e5, [50] * 10])) for h0 in (0.3, 0.5, 0.7)),
+            key=lambda q: q.cost)
+    k = 12   # h, A and 10 costs
+    return m * np.log(2 * r.cost / m) + 2 * k + 2 * k * (k + 1) / (m - k - 1), r.x[1]
+rows = []
+for nn in (3, 10, 30, 100):
+    for s in (0.5, 2, 4, 8):
+        a, A = fit_fixed_s(nn, s)
+        rows.append(dict(n=nn, s=s, aicc=a, A=A))
+prof = pd.DataFrame(rows)
+prof["dAICc"] = (prof.aicc - prof.aicc.min()).round(1)
+pd.concat({"dAICc": prof.pivot(index="n", columns="s", values="dAICc"),
+           "A": prof.pivot(index="n", columns="s", values="A").round(0)}, axis=1)""",
+"""md:* At *n* = 3 any steepness from 2 to 8 fits equally well: three steps do not pin down the curve. The steep sigmoid of section 3 is one of many equivalent ones.
+* From *n* = 10 up, the best fits are **nearly linear** (*s* ≈ 0.5; the free fits in the table above). A clearly S-shaped benefit (*s* = 4) is worse by about 16 AICc units at *n* = 10 and by 30–37 at *n* = 30–100; *s* = 8 is worse by 150–290.
+* The nearly linear fits need a benefit scale *A* in the hundreds to thousands (change in log-odds over 5 days), growing with *n*. Each step of the benefit is then cancelled by the cost to within a few per cent, and the hump in selection is the small remainder.
+
+Neither end works as a literal description. A group of 3 gives plausible sizes for the benefit and the cost but is too small; a realistic group fits only through an enormous benefit almost exactly cancelled by an enormous cost. What the data do fix is the selection gradient: close to a parabola that peaks near half producers and stays at about half its peak at both ends. With random groups of 3, every benefit function gives a parabola; with large groups, the gradient follows the slope of the benefit curve, and the slope of a logistic is a parabola only in its nearly linear limit (steeper ones give a bell shape, with flat tails, that fits worse). Two explanations remain open. The groups may be effectively small because the populations were spatially structured (caveat 4): if a cell's neighbourhood varies from cell to cell much more than random mixing allows, a well-mixed model can mimic that only with a small group. Or the benefit is not sigmoid. These data cannot tell the two apart, so *n* = 3 is best read as an effective group size, not a count of the cells that share IGF-II.
+
 ## 5. The paper's illustrative curve
 
 The paper illustrated Fig. 3 with a sigmoid of h = 0.2, s = 10, n = 30. It was an illustration, not a fit. Holding that shape and fitting only its scale and the costs:""",
-"""lev = sorted(core.serum.unique()); idx = np.searchsorted(lev, core.serum)
-G = dyn.benefit_gradient(core.xm.to_numpy(), make_benefit("logistic", h=0.2, s=10), 30)
+"""G = dyn.benefit_gradient(core.xm.to_numpy(), make_benefit("logistic", h=0.2, s=10), 30)
 r = least_squares(lambda v: core.beta - (v[0] * G - v[1:][idx]), np.r_[1, np.full(10, 0.3)],
                   bounds=(np.r_[0, [0] * 10], np.r_[1e4, [50] * 10]))
 kp = 11; aicc_pub = m * np.log(2 * r.cost / m) + 2 * kp + 2 * kp * (kp + 1) / (m - kp - 1)
@@ -782,7 +807,7 @@ for s, v in out.items():
 1. **Selection near fixation does not respond to serum.** From 97.7% producers, the producers fall to about 96.4% at every serum level (selection about −0.5), and these are ordinary measurements (Marco Archetti). A cost that changes with serum cannot produce that, so the fits miss the stable mixture the data show at 1–2% serum. What makes non-producers gain at that frequency whatever the serum is an open question.
 2. **The 1.7% producer mixture is left out.** Near 0% producers (0.01–0.7% after 5 days above 1% serum, three readings just below 0%) the log-odds are dominated by measurement error.
 3. **The cell lines are not isogenic** (Marco Archetti). The +/+ and −/− lines differ in much more than the *Igf2* gene, so they are not strictly producers and non-producers of an otherwise identical genotype. Today such lines would be made with CRISPR, which was not available then. Growth differences unrelated to IGF-II end up in the fitted costs, and in the fitted benefit if they depend on frequency.
-4. **The populations were spatially structured** (Marco Archetti). The cells grew as monolayers, whereas the model assumes a well-mixed population with groups formed at random. In a monolayer a cell's neighbours are more often its own kind, which changes how much of its own IGF-II a producer gets back. The fitted group size and benefit are therefore effective values; the small best-fitting *n* may reflect local neighbourhoods rather than random groups.
+4. **The populations were spatially structured** (Marco Archetti). The cells grew as monolayers, whereas the model assumes a well-mixed population with groups formed at random. In a monolayer a cell's neighbours are more often its own kind, which changes how much of its own IGF-II a producer gets back. The fitted group size and benefit are therefore effective values; the small effective *n* may reflect local neighbourhoods rather than random groups (section 4: at realistic group sizes only a nearly linear benefit, with an enormous benefit nearly cancelled by the cost, fits).
 5. **The + IGF-II panel** (5% serum with exogenous IGF-II) of Fig. 3C is not in these data.
 6. **Independence.** The AICc treats all 400 mixtures as independent, but mixtures from the same experiment share conditions, so the AICc differences are overstated. The rejection of the linear model is large enough to survive that; the smaller differences may not.
 7. **The midpoint approximation.** The fit equates the change in log-odds over 5 days with β at the midpoint of the path. Tests on simulated competitions recover the equilibria to within a few per cent.""",

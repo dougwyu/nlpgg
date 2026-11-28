@@ -78,7 +78,11 @@ remains the reference version, with R alongside it. The files are in the git his
   sigmoid halves the residual sum of squares and reproduces the rest points at 3–6% serum. It misses
   the stable mixture at 1–2% serum, because from 97.7% producers selection is about −0.5 at every serum
   level, which no serum-dependent cost can produce. The rest points are the same for any group size
-  from 3 to 30, but the group size, the costs and the steepness of the benefit are not identified. The
+  from 3 to 30, but the group size, the costs and the steepness of the benefit are not identified. At
+  realistic group sizes (n = 10 to 100) only a nearly linear benefit fits, with an enormous benefit
+  scale almost exactly cancelled by the cost; a clearly S-shaped benefit (s = 4) is worse by 16 to 37
+  AICc units. So the n = 3 fit is read as an effective group size, perhaps reflecting the spatial
+  structure, and whether the benefit is sigmoid at all is open. The
   paper's illustrative sigmoid (h = 0.2, s = 10, n = 30) fits worse than no frequency dependence. A
   bootstrap over whole replicate experiments replaces the residual bootstrap. The caveats include
   Marco's notes that the cell lines are not isogenic and that the cells grew as spatially structured
