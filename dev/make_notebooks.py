@@ -943,11 +943,17 @@ cc.set_title("C. Size of the benefit", loc="left")
 for ax in (a, b, cc):
     ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()""",
-"""md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4.
+"""md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4. The failure is not a lack of curvature: the best plausible random-group fit is already steep (*s* ≈ 6.6, like the *n* = 3 fit), and steeper curves fit worse (fixing *s* at 10, 20 or 40 gives ΔAICc 330 to 505), because they narrow the hump in selection to a spike. The trouble is that in random groups of 30 each extra producer returns only about a thirtieth of its step to itself, so with a benefit of plausible size producers get too little back to match the selection the data show.
 * **Assortment rescues them.** With *ρ* ≈ 0.45 and a steep sigmoid (*s* ≈ 6.3), a group of 30 fits within 4.6 AICc units of the *n* = 3 fit, about 2 of them the penalty for the extra parameter, with the same rest points. Allowing costs up to 10 gives *ρ* ≈ 0.54 and ΔAICc 3.2.
 * **Switching assortment off makes producers lose everywhere.** With the same benefit curve and costs, selection on producers is −3.3 to −4.5 at every frequency and serum level. With assortment, it peaks at +1.05 at 1% serum and falls with serum; the curved benefit then gives a threshold and a stable mixture at 3–6% serum (0.17 and 0.77 at 5%), fixation at 1–2% and loss from 7%.
 
-So if the effective group is closer to 30 than to 3, these data say that **assortment is what keeps the producers, and the curved benefit is what makes them coexist** with non-producers. If it is closer to 3, a curved benefit does both and no assortment is needed. The data alone cannot choose; how far IGF-II acts, and how patchy the monolayers were, would.
+So if the effective group is closer to 30 than to 3, these data say that **assortment is what keeps the producers, and the curved benefit is what makes them coexist** with non-producers. Each is needed for a different reason:
+
+* **Assortment keeps producers around.** Producers' group-mates are more often producers, so producers get back enough of their own benefit to overcome the cost.
+* **Assortment alone would send producers to fixation** (or, at higher cost, to extinction): with a straight benefit, its bonus is the same at every frequency. The fit shows this regime at 1–2% serum, where producers go to fixation.
+* **The curved benefit lets rare non-producers invade.** At the top of the sigmoid, when most group-mates already produce, one more producer adds little (diminishing returns). A rare non-producer then saves the cost and loses almost nothing, so non-producers increase, giving the stable mixture. At the bottom of the sigmoid the opposite holds (increasing returns): a rare producer adds little, so producers below the threshold are lost.
+
+If it is closer to 3, a curved benefit does both and no assortment is needed. The data alone cannot choose; how far IGF-II acts, and how patchy the monolayers were, would.
 
 Three cautions. The costs sit at their upper limit in both assortment fits, so the limits partly set where the fit lands, and *ρ* is only roughly located (about 0.45–0.55). The direct bonus that assortment gives producers is absorbed into the costs, so its size is fixed only by those limits. And "switching assortment off" holds the fitted benefit and costs fixed; it is a statement about the model, not an experiment.
 
