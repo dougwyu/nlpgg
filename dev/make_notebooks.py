@@ -756,12 +756,12 @@ def fit_fixed_s(nn, s):
                            bounds=(np.r_[0, 0, [0] * 10], np.r_[1, 1e5, [50] * 10])) for h0 in (0.3, 0.5, 0.7)),
             key=lambda q: q.cost)
     k = 12   # h, A and 10 costs
-    return m * np.log(2 * r.cost / m) + 2 * k + 2 * k * (k + 1) / (m - k - 1), r.x[1]
+    return m * np.log(2 * r.cost / m) + 2 * k + 2 * k * (k + 1) / (m - k - 1), r.x
 rows = []
 for nn in (3, 10, 30, 100):
     for s in (0.5, 2, 4, 8):
-        a, A = fit_fixed_s(nn, s)
-        rows.append(dict(n=nn, s=s, aicc=a, A=A))
+        a, v = fit_fixed_s(nn, s)
+        rows.append(dict(n=nn, s=s, aicc=a, A=v[1]))
 prof = pd.DataFrame(rows)
 prof["dAICc"] = (prof.aicc - prof.aicc.min()).round(1)
 pd.concat({"dAICc": prof.pivot(index="n", columns="s", values="dAICc"),
@@ -772,7 +772,98 @@ pd.concat({"dAICc": prof.pivot(index="n", columns="s", values="dAICc"),
 
 Neither end works as a literal description. A group of 3 gives plausible sizes for the benefit and the cost but is too small; a realistic group fits only through an enormous benefit almost exactly cancelled by an enormous cost. What the data do fix is the selection gradient: close to a parabola that peaks near half producers and stays at about half its peak at both ends. With random groups of 3, every benefit function gives a parabola; with large groups, the gradient follows the slope of the benefit curve, and the slope of a logistic is a parabola only in its nearly linear limit (steeper ones give a bell shape, with flat tails, that fits worse). Two explanations remain open. The groups may be effectively small because the populations were spatially structured (caveat 4): if a cell's neighbourhood varies from cell to cell much more than random mixing allows, a well-mixed model can mimic that only with a small group. Or the benefit is not sigmoid. These data cannot tell the two apart, so *n* = 3 is best read as an effective group size, not a count of the cells that share IGF-II.
 
-## 5. The paper's illustrative curve
+The same results drawn as steps, as in the video (`video/`): the *n* = 3 fit as a staircase (A), each step against the cost at each serum level (B), the steps averaged over random groups with the data in the same units (C), and a realistic group of 30 (D).""",
+"""f3 = fits["logistic"]                                    # n = 3
+f30 = fq.fit_frequency_change(core.x0, core.x1, core.serum, n=30, kind="logistic")
+a4, v4 = fit_fixed_s(30, 4)                              # best S-shaped fit at n = 30
+lev = sorted(core.serum.unique())
+c3 = {s: f3.c(s) for s in lev}; c30 = [f30.c(s) for s in lev]
+b3 = f3.benefit(np.arange(4), 3); st3 = np.diff(b3)
+b30 = f30.benefit(np.arange(31), 30); st30 = np.diff(b30)
+GREY, ORANGE = "0.6", "C1"
+
+def staircase(ax, bv, **kw):
+    for i in range(len(bv)):
+        ax.plot([i - 0.5, i + 0.5], [bv[i]] * 2, **kw)
+        if i < len(bv) - 1:
+            ax.plot([i + 0.5] * 2, [bv[i], bv[i + 1]], **kw)
+
+def logistic_curve(h, s, n):
+    l = lambda u: 1 / (1 + np.exp(s * (h - u)))
+    u = np.linspace(0, 1, 200)
+    return u * n, (l(u) - l(0)) / (l(1) - l(0))
+
+fig, axs = plt.subplots(2, 2, figsize=(13, 9.6))
+(a, b), (c, e) = axs
+
+# A: the n = 3 fit as a staircase, with Hardin's equal steps and two cost bars
+a.plot(*logistic_curve(f3.params["h"], f3.params["s"], 3), color=GREY, lw=1.2)
+staircase(a, np.linspace(0, 1, 4), color=GREY, lw=1.2, ls="--")
+staircase(a, b3, color="C0", lw=2.4)
+for i, h in enumerate(st3):
+    a.annotate("", xy=(i + .5, b3[i + 1]), xytext=(i + .5, b3[i]), arrowprops=dict(arrowstyle="<->", lw=1))
+    a.text(i + .5 + (-.07 if i == 1 else .07), (b3[i] + b3[i + 1]) / 2, f"{h:.2f}", va="center",
+           ha="right" if i == 1 else "left", fontweight="bold")
+for xb, s, col in ((1.58, 1, "#f5b392"), (1.74, 10, ORANGE)):
+    a.add_patch(plt.Rectangle((xb, b3[1]), 0.1, c3[s], color=col, lw=0))
+    a.text(1.9, b3[1] + c3[s], f"cost at {s}% serum: {c3[s]:.2f}", fontsize=9, va="center")
+a.text(-0.4, 0.95, "dashed: Hardin's equal steps (0.33 each)\\ngrey curve: the fitted sigmoid", fontsize=9, va="top")
+a.set_xticks(range(4)); a.set_xlim(-.6, 3.6); a.set_ylim(-.03, 1.06)
+a.set_xlabel("producers in a group of 3"); a.set_ylabel("benefit to each member (fraction of maximum)")
+a.set_title("A. The fitted sigmoid as steps, in an effective group of 3", loc="left")
+
+# B: each step against the cost at each serum level
+for i, h in enumerate(st3):
+    b.bar(i + 1, h, width=0.62, color="C0", alpha=.85)
+    b.text(i + 1, h - .012, f"{h:.2f}", ha="center", va="top", color="white", fontweight="bold")
+for s in lev:
+    b.plot([0.55, 3.45], [c3[s]] * 2, color=cmap((s - 1) / 9), lw=1.4)
+    if s in (1, 2, 3, 4, 7, 10):
+        b.text(3.5, c3[s], f"{s}% serum", fontsize=8.5, va="center")
+b.set_xticks([1, 2, 3], ["1st producer", "2nd producer", "3rd producer"])
+b.set_xlim(.4, 4.05); b.set_ylim(0, .8); b.set_ylabel("step height / cost (fraction of maximum benefit)")
+b.set_title("B. Which steps are taller than the cost?", loc="left")
+b.text(0.45, .785, "At 1-2% serum every step beats the cost, so the model predicts fixation.\\n"
+       "From 3% only the middle step does: a threshold and a stable mixture.", fontsize=9, va="top")
+
+# C: averaging the steps over random groups; the data in the same units
+x = np.linspace(0, 1, 300)
+for s in lev:
+    c.axhline(c3[s], color=cmap((s - 1) / 9), lw=1, alpha=.6)
+mm = core.groupby(["serum", "x0"])[["xm", "beta"]].mean().reset_index()
+mm["y"] = (mm.beta + mm.serum.map(f3.kappa)) / f3.A
+for s, q in mm.groupby("serum"):
+    c.scatter(q.xm, q.y, s=30, color=cmap((s - 1) / 9), edgecolor="white", lw=.8, zorder=3,
+              label=f"{s}%" if s in (1, 4, 7, 10) else None)
+c.plot(x, dyn.benefit_gradient(x, f3.benefit, 3), color="k", lw=2.2, zorder=2)
+c.annotate("fitted average step", xy=(.2, dyn.benefit_gradient(np.array([.2]), f3.benefit, 3)[0]), xytext=(.2, .12),
+           ha="center", arrowprops=dict(arrowstyle="-", lw=.8))
+c.annotate("97.7% start: spread out, because\\nselection there ignores serum", xy=(.962, .12), xytext=(.93, .04),
+           ha="right", fontsize=8.5, arrowprops=dict(arrowstyle="-", lw=.8))
+c.legend(title="serum (dots: replicate means)", ncol=4, loc="upper left", fontsize=8.5, title_fontsize=8.5, frameon=False)
+c.text(.03, .76, "Each dot is selection plus that serum level's fitted cost,\\ndivided by the benefit scale A. "
+       "Horizontal lines: the cost\\nat each serum level. Producers gain where the hump is\\nabove the cost line.",
+       fontsize=8.5, va="top")
+c.set_xlim(0, 1); c.set_ylim(0, .9)
+c.set_xlabel("fraction of producers"); c.set_ylabel("average step height (fraction of maximum benefit)")
+c.set_title("C. Average the steps over random groups", loc="left")
+
+# D: a realistic group of 30
+e.plot(*logistic_curve(v4[0], 4, 30), color=ORANGE, lw=1.8, ls="--")
+staircase(e, b30, color="C0", lw=1.6)
+e.set_xticks(range(0, 31, 5)); e.set_xlim(-.8, 30.8); e.set_ylim(-.03, 1.06)
+e.set_xlabel("producers in a group of 30"); e.set_ylabel("benefit to each member (fraction of maximum)")
+e.set_title("D. A realistic group of 30: only a nearly straight benefit fits", loc="left")
+e.text(-.3, .97, f"Blue: best fit at n = 30 (AICc {f30.aicc - f3.aicc:+.1f} against n = 3).\\n"
+       f"Steps {st30.min():.4f} to {st30.max():.4f}, costs {min(c30):.4f} to {max(c30):.4f}: the cost\\n"
+       f"cancels each step to within a few per cent, and the benefit\\n"
+       f"scale A = {f30.A:.0f} (against {f3.A:.1f} at n = 3) magnifies the rest.", fontsize=9, va="top")
+e.text(30.3, .2, f"Orange: best S-shaped fit\\nat n = 30 (s = 4),\\nworse by {a4 - prof.aicc.min():.0f} AICc units",
+       fontsize=9, ha="right", va="top")
+for ax in axs.ravel():
+    ax.spines[["top", "right"]].set_visible(False)
+plt.tight_layout(h_pad=2.2, w_pad=2.5)""",
+"""md:## 5. The paper's illustrative curve
 
 The paper illustrated Fig. 3 with a sigmoid of h = 0.2, s = 10, n = 30. It was an illustration, not a fit. Holding that shape and fitting only its scale and the costs:""",
 """G = dyn.benefit_gradient(core.xm.to_numpy(), make_benefit("logistic", h=0.2, s=10), 30)
