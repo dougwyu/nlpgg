@@ -122,7 +122,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorial 6 is Python 
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
-| `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving apart from each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified. Data coding to be confirmed (Python only) |
+| `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving towards each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified. Python only |
 
 ## Applications: LLM agents
 

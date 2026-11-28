@@ -61,28 +61,31 @@ remains the reference version, with R alongside it. The files are in the git his
 
 ### Draft: IGF-II reanalysis (Archetti, Ferraro & Christofori 2015)
 
-* **New data** `data/archetti2015/fig3c_frequency_change.csv`: the values Marco Archetti sent for
-  Fig. 3C (frequency after 5 days of competition from 11 starting frequencies at 10 serum levels,
-  4 replicates), unchanged. The columns are named `initial_percent` and `final_percent` because it is
-  not yet certain which cell type they count: they match the published figure only as 100% minus the
-  value, with column k = k% serum (checked point by point against the figure). To be confirmed by Marco.
+* **New data** `data/archetti2015/fig3c_frequency_change.csv` (and Marco Archetti's `Fig3c.xlsx`):
+  the percentage of **non-producers** at the start and after 5 days of competition, from 11 starting
+  mixtures at 1–10% serum, 4 replicates. The values were first sent labelled as % producers; they
+  matched the published figure only as 100% minus the value, and Marco then confirmed (PR #6) that
+  they count non-producers. Columns `serum_percent`, `initial_percent_nonproducers`,
+  `final_percent_nonproducers`.
 * **New module** `nlpgg.frequency` (Python only for now): `fit_frequency_change` fits a shared benefit
   function and one cost per condition to changes in producer frequency; `rest_points_from_frequencies`
   reads rest points straight off the data. Tests recover the equilibria of simulated competitions.
   Frequencies of 0 or 100% (or beyond) raise a clear error unless `clip=` is given.
-* **New tutorial 07** (draft, following the published figure's coding). At 4–7% serum the data show an
-  unstable threshold at low producer frequency that rises with serum (12% to 25%) and, at 5–7%, a
-  stable mixture that falls with serum (77%, 50%, 29%), until both vanish at 8%: the bistability the
-  paper describes. Frequency-independent selection (linear benefit) is rejected by about 190 AICc
-  units; a single sigmoid removes most of the misfit and reproduces these rest points, and a double
-  sigmoid fits slightly better. The rest points are the same for any group size from 3 to 30, but the
-  group size, the costs and the steepness of the benefit are not identified. The paper's illustrative
-  sigmoid (h = 0.2, s = 10, n = 30) fits worse than no frequency dependence. A bootstrap over whole
-  replicate experiments replaces the residual bootstrap. The caveats include Marco's notes that the
-  cell lines are not isogenic and that the cells grew as spatially structured monolayers.
-* An earlier version of this draft read the values as % producers with column 1 = 10% serum. That
-  gave the mirror-image result (a stable mixture and an unstable point near 80%), which contradicts the
-  figure and the paper's text; it can be reproduced with `FIGURE_CODING = False` in the notebook.
+* **New tutorial 07** (draft). Read straight off the data: a stable mixture at every serum level up to
+  7%, falling from about 94% producers at 1% serum to 29% at 7%, and from 4% serum an unstable
+  threshold that rises from 12% to 25%, until both vanish at 8%: the pattern of the paper's Fig. 3A–B.
+  Frequency-independent selection (linear benefit) is rejected by about 270 AICc units; a single
+  sigmoid halves the residual sum of squares and reproduces the rest points at 3–6% serum. It misses
+  the stable mixture at 1–2% serum, because from 97.7% producers selection is about −0.5 at every serum
+  level, which no serum-dependent cost can produce. The rest points are the same for any group size
+  from 3 to 30, but the group size, the costs and the steepness of the benefit are not identified. The
+  paper's illustrative sigmoid (h = 0.2, s = 10, n = 30) fits worse than no frequency dependence. A
+  bootstrap over whole replicate experiments replaces the residual bootstrap. The caveats include
+  Marco's notes that the cell lines are not isogenic and that the cells grew as spatially structured
+  monolayers. Only the 1.7% producer mixture is left out of the fits (its log-odds are dominated by
+  measurement error).
+* An earlier version of this draft read the values as % producers with column 1 = 10% serum, which
+  gave the mirror image of the paper's result.
 * `dev/make_notebooks.py` takes optional notebook prefixes (`python dev/make_notebooks.py tutorials 07`)
   so one notebook can be regenerated without overwriting the executed copies of the others. Fixed a
   missing bracket that stopped the script from running.

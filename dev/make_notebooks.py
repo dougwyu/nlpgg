@@ -603,7 +603,7 @@ Export JSON from the runner and load it the same way; `load_trials` accepts a li
 nb7 = nb([
 """md:# 7. Archetti, Ferraro & Christofori (2015): IGF-II producers in competition
 
-**Draft, not for circulation.** The numbers as sent and the published figure disagree about which cell type the numbers count (section 1). This notebook follows the published figure; set `FIGURE_CODING = False` below to rerun everything with the numbers taken as labelled. Questions for Marco Archetti and other caveats are at the end.
+**Draft.** Caveats are at the end.
 
 Mouse insulinoma cells that produce the growth factor IGF-II (+/+, producers) were mixed with cells that do not (−/−) at 11 starting frequencies, grown for 5 days, and the frequency of each type measured again by flow cytometry (paper Fig. 3C). This was done at 10 serum concentrations (1–10% FBS), in 4 replicate experiments: 440 mixtures. Serum supplies growth factors, so more serum makes the cells' own IGF-II worth less: it raises the cost of producing relative to its benefit.
 
@@ -618,46 +618,25 @@ import pandas as pd
 from scipy.optimize import least_squares
 from nlpgg import frequency as fq
 warnings.filterwarnings("ignore", category=RuntimeWarning)""",
-"""md:## 1. The data, and which cell type they count
+"""md:## 1. The data
 
-`data/archetti2015/fig3c_frequency_change.csv` holds the values exactly as Marco sent them: for each of 4 replicates, 11 starting percentages × 10 columns. The email calls them % producers and does not say which column is which serum level.
+`data/archetti2015/fig3c_frequency_change.csv` holds the values Marco Archetti sent (also in his `Fig3c.xlsx`, alongside): for each of 4 replicates, the percentage of **non-producers** at the start and after 5 days, for 11 starting mixtures at 1–10% serum. Both were measured by flow cytometry, the starting ones at seeding. Producer frequency is 100% minus these values.
 
-They can be matched point by point to the published Fig. 3C. Below are the starting frequencies of the 1% serum panel, read off an image of the figure by pixel position (to about ±0.01), next to the starting values as sent and 100% minus them:""",
+(The values were first sent labelled as % producers. Matching them point by point against the published Fig. 3C showed they fit only as 100% minus the value, and Marco then confirmed that they count non-producers.) As a check, the starting producer frequencies of the 1% serum panel read off an image of the figure by pixel position (to about ±0.01), and four end points:""",
 """d = pd.read_csv("../data/archetti2015/fig3c_frequency_change.csv")
-sent = np.sort(d.initial_percent.unique()) / 100
+d["serum"] = d.serum_percent
+d["x0"], d["x1"] = 1 - d.initial_percent_nonproducers / 100, 1 - d.final_percent_nonproducers / 100
 figure_start = [0.020, 0.093, 0.169, 0.258, 0.355, 0.454, 0.545, 0.649, 0.764, 0.858, 0.980]
-pd.DataFrame({"read off the figure": figure_start, "as sent": sent,
-              "100% minus as sent": np.sort(1 - sent)}).round(3).T""",
-"""md:The same holds for where the mixtures end. Four points read off the figure, against the replicate means of the data under the two possible codings (the figure's: column *k* = *k*% serum and 100% minus the value; the earlier draft's: column 1 = 10% serum and the value as sent):""",
-"""checks = [(1, 0.858, 0.940), (10, 0.858, 0.780), (1, 0.020, 0.038), (1, 0.980, 0.967)]  # panel, start, end
-rows = []
-for panel, x0f, x1f in checks:
-    # figure's coding: column = panel, frequency = 1 - value
-    v = 1 - d.initial_percent / 100
-    a = d[(d.column == panel) & np.isclose(v, v.iloc[np.argmin(abs(v - x0f))])]
-    # earlier draft's coding: column = 11 - panel, frequency = value
-    w = d.initial_percent / 100
-    b = d[(d.column == 11 - panel) & np.isclose(w, w.iloc[np.argmin(abs(w - x0f))])]
-    rows.append({"serum panel": panel, "figure: start": x0f, "figure: end": x1f,
-                 "figure's coding: end": round(1 - a.final_percent.mean() / 100, 3),
-                 "as sent: start": round(b.initial_percent.iloc[0] / 100, 3),
-                 "as sent: end": round(b.final_percent.mean() / 100, 3)})
-pd.DataFrame(rows)""",
-"""md:Every point matches if **column *k* is *k*% serum and the figure shows 100% minus the value sent**. Taken as sent, even the starting frequencies do not match. So either the numbers sent are the percentage of *non-producers* (perhaps the cell type the flow cytometer counted), or the figure plotted 100% minus % producers by mistake. The paper's text agrees with the figure: producers declined at high serum and increased at low serum, and they declined when seeded below a critical frequency or at very high frequency. Marco also found that the x axis of his Fig. 4C file was reversed, which suggests the same kind of slip. This notebook follows the figure, pending his answer.
+print(pd.DataFrame({"figure": figure_start, "data": np.sort(d.x0.unique())}).round(3).T)
+checks = [(1, 0.858, 0.940), (10, 0.858, 0.780), (1, 0.020, 0.038), (1, 0.980, 0.967)]  # panel, start, end
+pd.DataFrame([{"serum": s, "start": x0f, "figure: end": x1f,
+               "data: end": round(d[(d.serum == s) & np.isclose(d.x0, d.x0.iloc[np.argmin(abs(d.x0 - x0f))])].x1.mean(), 3)}
+              for s, x0f, x1f in checks])""",
+"""md:The mixture with the most producers (97.7%) ends at about 96.4% producers at every serum level, including 1% serum, where producers increase from every lower start. So producers decline from very high frequency whatever the serum, as the paper's text says. It is included in everything below.
 
-Both the starting and the final frequencies were measured by flow cytometry (Marco Archetti); the starting ones were measured at seeding.
-
-The mixture with the most producers (97.7% under the figure's coding; 2.3% as sent) ends at about 96.4% producers at every serum level, including 1% serum, where producers increase from every lower start. So producers decline from very high frequency whatever the serum, as the paper's text says. An earlier draft took this for a measurement floor; Marco confirms these are ordinary measurements. The mixture with the fewest producers (1.7% under the figure's coding) ends at 0.01–0.7% producers above 1% serum, where the log-odds are dominated by measurement error (three readings as sent are above 100%, i.e. below 0% producers). Both extremes are left out of the fits and of the rest points read off the data below; including the 97.7% mixture is a check still to be made (see the caveats).""",
-"""FIGURE_CODING = True   # to be confirmed by M. Archetti. False: values are % producers, column 1 = 10% serum
-
-if FIGURE_CODING:
-    d["serum"] = d.column
-    d["x0"], d["x1"] = 1 - d.initial_percent / 100, 1 - d.final_percent / 100
-else:
-    d["serum"] = 11 - d.column
-    d["x0"], d["x1"] = d.initial_percent / 100, d.final_percent / 100
-core = d[(d.initial_percent > 3) & (d.initial_percent < 95)].reset_index(drop=True)
-print(len(d), "mixtures;", len(core), "used (the 9 middle starting frequencies)")
+The mixture with the fewest producers (1.7%) ends at 0.01–0.7% producers above 1% serum, and three readings are just below 0% producers (above 100% non-producers). On the log-odds scale such values are dominated by measurement error, so this mixture is left out of the fits and of the rest points read off the data.""",
+"""core = d[d.x0 > 0.05].reset_index(drop=True)
+print(len(d), "mixtures;", len(core), "used (all but the 1.7% producer mixture)")
 
 fig, axs = plt.subplots(2, 5, figsize=(13, 5.4), sharex=True, sharey=True)
 for ax, (s, q) in zip(axs.ravel(), d.groupby("serum")):
@@ -669,7 +648,7 @@ for ax, (s, q) in zip(axs.ravel(), d.groupby("serum")):
 for ax in axs[1]: ax.set_xlabel("producers at start")
 for ax in axs[:, 0]: ax.set_ylabel("after 5 days")
 plt.tight_layout()""",
-"""md:Points above the diagonal: producers increased. At 1–3% serum they increase from every start used; at 8–10% they decline from every start; in between, the direction depends on where they start.
+"""md:Points above the diagonal: producers increased. At 1–3% serum they increase from every start between 9% and 85% producers but decline from 97.7%; at 8–10% they decline from every start; in between, the direction depends on where they start.
 
 ## 2. Selection read straight off the data
 
@@ -685,8 +664,9 @@ ax.set_xlabel("producer frequency (midpoint of path)"); ax.set_ylabel("selection
 ax.legend(title="serum", ncol=2, frameon=False, fontsize=8, bbox_to_anchor=(1, 1));""",
 """md:Two things are visible at once.
 
-* **Serum shifts the whole curve up or down.** That is what a change in the cost does: β(x) = (benefit part) − cost. The paper's experimental logic holds.
-* **Within each serum level the curve is hump-shaped**: selection on producers rises from about 10% to 35–50% producers and falls at higher frequencies. This is the shape a sigmoid benefit predicts: an extra producer adds most when its group sits on the steep part of the benefit curve.
+* **Serum shifts most of the curve up or down.** That is what a change in the cost does: β(x) = (benefit part) − cost. The paper's experimental logic holds.
+* **Within each serum level the curve is hump-shaped**: selection on producers peaks at about 25–35% producers at most serum levels and falls at higher frequencies. This is the shape a sigmoid benefit predicts: an extra producer adds most when its group sits on the steep part of the benefit curve.
+* **The exception is the 97.7% mixture.** There selection is strongly negative, about −0.5, and almost the same at every serum level.
 
 Where a curve crosses zero, the population is at rest. `fq.rest_points_from_frequencies` finds the crossings of the replicate-mean curve:""",
 """rows = []
@@ -696,28 +676,30 @@ for s, q in core.groupby("serum"):
     rows.append(dict(serum=s, stable=[round(x, 2) for x, st in rp if st],
                      unstable=[round(x, 2) for x, st in rp if not st]))
 pd.DataFrame(rows).set_index("serum").T""",
-"""md:At 4–7% serum the curve crosses zero from below at low frequency. That is an **unstable threshold**: below it producers are lost. It rises with serum, from about 12% producers at 4% serum to 25% at 7%. At 5–7% serum the curve crosses zero again higher up, at a **stable mixture** that falls as serum rises: about 77% producers at 5% serum, 50% at 6% and 29% at 7%. (At 4% serum the curve is still positive at 85%, the highest starting frequency used, so any stable mixture lies above that.) At 7% the two points nearly meet; from 8% on they have gone and producers are lost from any start.
+"""md:At 1–7% serum the curve crosses zero from above, at a **stable mixture** that falls as serum rises: about 94%, 91%, 89% and 89% producers at 1–4% serum (between the 85% and 97.7% starts, so only roughly located), then 77% at 5%, 50% at 6% and 29% at 7%. At 4–7% serum it also crosses zero from below at low frequency. That is an **unstable threshold**: below it producers are lost. It rises with serum, from about 12% producers at 4% serum to 25% at 7%. At 7% the two points nearly meet; from 8% on they have gone and producers are lost from any start.
 
-This is the pattern the paper describes and its Fig. 3B predicts: bistability, with a stable mixture that falls and a threshold that rises as the cost goes up, until the two meet and vanish.
+This is the pattern the paper describes and its Fig. 3A–B predict: a stable mixture short of fixation whenever producing has a cost, and, as the cost goes up, a threshold that appears and rises while the mixture falls, until the two meet and vanish.
 
 ## 3. Linear or nonlinear?
 
-Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size *n* is unknown; section 4 shows that the fit and the equilibria are the same for any *n* from 3 to 30. We use *n* = 4, the best fit by a small margin.""",
-"""n = 4
+Fit the selection gradient with a benefit function shared by all serum levels and one cost per serum level (`fq.fit_frequency_change`). The **linear** benefit gives selection that does not depend on frequency (one constant per serum level): the Hardin null model. Group size *n* is unknown; section 4 shows that the fit and the equilibria are the same for any *n* from 3 to 30. We use *n* = 3, which fits as well as any and gives a steep sigmoid with costs that rise with serum.""",
+"""n = 3
 fits = {k: fq.fit_frequency_change(core.x0, core.x1, core.serum, n=n, kind=k)
         for k in ("linear", "power", "logistic", "double_logistic")}
 # benchmark with no benefit model at all: any shape in x, shifted by serum
 g = core.groupby("x0").beta.transform("mean"); k_ = core.groupby("serum").beta.transform("mean")
-rss_np = float(((core.beta - (g + k_ - core.beta.mean())) ** 2).sum()); m = len(core); kp = 9 + 10 - 1
+rss_np = float(((core.beta - (g + k_ - core.beta.mean())) ** 2).sum()); m = len(core)
+kp = core.x0.nunique() + core.serum.nunique() - 1
 aicc_np = m * np.log(rss_np / m) + 2 * kp + 2 * kp * (kp + 1) / (m - kp - 1)
 best = min(f.aicc for f in fits.values())
 pd.DataFrame([dict(model=kk, parameters=f.n_params, RSS=round(f.rss, 2), dAICc=round(f.aicc - best, 1))
               for kk, f in fits.items()]
              + [dict(model="any shape + serum shift (no model)", parameters=kp, RSS=round(rss_np, 2),
                      dAICc=round(aicc_np - best, 1))])""",
-"""md:* The linear model is rejected by about 190 AICc units: selection clearly depends on frequency.
+"""md:* The linear model is rejected by about 270 AICc units: selection clearly depends on frequency.
 * A power benefit (concave or convex, never S-shaped) does little better.
-* A single sigmoid (logistic) removes most of the misfit, and a double sigmoid removes a little more.
+* A single sigmoid (logistic) halves the residual sum of squares. A double sigmoid converges to the same curve, so its extra parameters only cost AICc.
+* An unconstrained shape plus a serum shift (no benefit model) fits better than the sigmoid by about 41 AICc units, so the sigmoid does not capture everything. Nearly half of its remaining misfit is at 97.7% producers (see below).
 
 The single sigmoid, fitted lines against the data, and its benefit curve against the paper's:""",
 """f = fits["logistic"]
@@ -746,9 +728,9 @@ plt.tight_layout()""",
                          unstable=[round(e.x, 2) for e in eq if not e.stable]))
     return pd.DataFrame(rows).set_index("serum")
 pd.concat({"sigmoid": eq_table(fits["logistic"]), "double sigmoid": eq_table(fits["double_logistic"])}, axis=1)""",
-"""md:The single sigmoid reproduces the model-free reading closely: a threshold rising from 6% to 30% producers and a stable mixture falling from 92% to 67% as serum goes from 4% to 6%, nothing at 7% and above (where the two observed points nearly meet), and fixation of producers at 1–3%.
+"""md:At 3–6% serum the single sigmoid reproduces the model-free reading: a threshold rising from 2% to 26% producers and a stable mixture falling from 92% to 68%, and nothing at 7% and above (where the two observed points nearly meet). The double sigmoid gives the same rest points.
 
-The double sigmoid fits better and agrees on the threshold, but at 4–5% serum its curve stays just above zero at high frequency, so there it predicts fixation of producers instead of a mixture. The data cannot tell a stable mixture near 80–90% producers from slow progress towards fixation. At 6% serum both models give a stable mixture.
+At 1–2% serum the sigmoid predicts fixation of producers, whereas the data show a stable mixture near 91–94%. The reason is the 97.7% mixture: there the data show selection of about −0.5 at every serum level, while any model in which serum changes only the cost makes selection near fixation track the cost (this fit predicts +0.41 at 1% serum and −0.86 at 10%).
 
 ## 4. What the data do not determine: group size, cost and the shape of the benefit
 
@@ -762,7 +744,7 @@ for nn in (2, 3, 4, 5, 8, 15, 30):
                      s=round(fn.params["s"], 2), A=round(fn.A, 1), c_6pct=round(fn.c(6), 3),
                      rest_points_5pct=eq5, rest_points_6pct=eq6))
 pd.DataFrame(rows).set_index("n")""",
-"""md:For any *n* from 3 to 30 the fit is equally good and the rest points are the same. The benefit curve and the cost behind them are not. At *n* = 3–4 the fit is a fairly steep sigmoid (*s* ≈ 5–7), with costs of about 0.2–0.4 of the maximum benefit at 4–6% serum. From *n* = 5 up it drifts to a nearly linear benefit (*s* < 0.6) with a very large scale *A*, and costs pinned near 1/*n* at the edge of the range the fit allows. Only *n* = 2 is clearly worse. As with the growth of mixtures (tutorial 2), these data fix where the rest points are, not the group size or the shape of the benefit that produces them.
+"""md:For any *n* from 3 to 30 the fit is equally good and the rest points are the same. The benefit curve and the cost behind them are not. At *n* = 3 the fit is a steep sigmoid (*s* ≈ 8), with costs rising from about 0.06 to 0.48 of the maximum benefit between 1% and 10% serum. From *n* = 4 up it drifts to a nearly linear benefit (*s* < 0.75) with a very large scale *A*, and costs pinned near 1/*n* at the edge of the range the fit allows. Only *n* = 2 is clearly worse. As with the growth of mixtures (tutorial 2), these data fix where the rest points are, not the group size or the shape of the benefit that produces them.
 
 ## 5. The paper's illustrative curve
 
@@ -797,12 +779,12 @@ for s, v in out.items():
 
 ## Caveats and open questions
 
-1. **Which cell type do the numbers count?** (For Marco.) The values sent match the published figure only as 100% minus the value, with column *k* = *k*% serum. Are they % non-producers, or is the figure mislabelled? Everything above assumes the figure is right. With `FIGURE_CODING = False` (the earlier draft's reading: values are % producers, column 1 = 10% serum) the same steps give the mirror image: a stable mixture at 71–23% producers and an unstable point at 75–88%, above which producers go to fixation; a single sigmoid then fits no better than linear. That contradicts both the figure and the paper's text.
-2. **The extreme mixtures.** There is no measurement floor (Marco Archetti): the 97.7% producer mixture really does decline to about 96.4% at every serum level. It is left out of the fits above. A preliminary refit with it included (single sigmoid, *n* = 4) moves the rest points at 4–6% serum by at most 0.07, rejects the linear model more strongly, and reads a stable mixture at about 89–94% producers off the data at 1–4% serum, which the fitted sigmoid reproduces only at 3–4%. The 1.7% mixture stays out: near 0% producers the log-odds are dominated by measurement error.
+1. **Selection near fixation does not respond to serum.** From 97.7% producers, the producers fall to about 96.4% at every serum level (selection about −0.5), and these are ordinary measurements (Marco Archetti). A cost that changes with serum cannot produce that, so the fits miss the stable mixture the data show at 1–2% serum. What makes non-producers gain at that frequency whatever the serum is an open question.
+2. **The 1.7% producer mixture is left out.** Near 0% producers (0.01–0.7% after 5 days above 1% serum, three readings just below 0%) the log-odds are dominated by measurement error.
 3. **The cell lines are not isogenic** (Marco Archetti). The +/+ and −/− lines differ in much more than the *Igf2* gene, so they are not strictly producers and non-producers of an otherwise identical genotype. Today such lines would be made with CRISPR, which was not available then. Growth differences unrelated to IGF-II end up in the fitted costs, and in the fitted benefit if they depend on frequency.
 4. **The populations were spatially structured** (Marco Archetti). The cells grew as monolayers, whereas the model assumes a well-mixed population with groups formed at random. In a monolayer a cell's neighbours are more often its own kind, which changes how much of its own IGF-II a producer gets back. The fitted group size and benefit are therefore effective values; the small best-fitting *n* may reflect local neighbourhoods rather than random groups.
 5. **The + IGF-II panel** (5% serum with exogenous IGF-II) of Fig. 3C is not in these data.
-6. **Independence.** The AICc treats all 360 mixtures as independent, but mixtures from the same experiment share conditions, so the AICc differences are overstated. The rejection of the linear model is large enough to survive that; the preference for the double sigmoid may not.
+6. **Independence.** The AICc treats all 400 mixtures as independent, but mixtures from the same experiment share conditions, so the AICc differences are overstated. The rejection of the linear model is large enough to survive that; the smaller differences may not.
 7. **The midpoint approximation.** The fit equates the change in log-odds over 5 days with β at the midpoint of the path. Tests on simulated competitions recover the equilibria to within a few per cent.""",
 ])
 
