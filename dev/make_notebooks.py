@@ -902,16 +902,17 @@ for s in lev:
     rows.append(row)
 print(f"assortment rho = {fa.rho:.2f}, s = {fa.params['s']:.2f}, h = {fa.params['h']:.2f}, A = {fa.A:.1f}")
 pd.DataFrame(rows).set_index("serum")""",
-"""md:The fitted benefit, and selection with assortment on and off, at three serum levels:""",
+"""md:The fitted benefit, selection with assortment on and off at three serum levels, and the size of the benefit. In the model a pure producer culture out-grows a pure non-producer culture by *A* minus the cost over the 5 days (panel C, in e-folds of growth): a quantity that monoculture growth data could check.""",
 """fr30 = af["n = 30, random groups"]
-fig, (a, b) = plt.subplots(1, 2, figsize=(13, 4.8))
+fig, (a, b, cc) = plt.subplots(1, 3, figsize=(15, 4.8), gridspec_kw=dict(width_ratios=[1.1, 1.1, 0.65]))
 staircase(a, fr30.benefit(np.arange(31), 30), color="0.6", lw=1.2, ls="--")
 staircase(a, fa.benefit(np.arange(31), 30), color="C0", lw=1.8)
-a.text(1, 0.93, f"blue: with assortment (rho = {fa.rho:.2f}), s = {fa.params['s']:.1f}\\n"
-       f"dashed: random groups (section 4), s = {fr30.params['s']:.2f}", fontsize=9, va="top")
+a.text(30, 0.03, f"blue: with assortment (rho = {fa.rho:.2f}), s = {fa.params['s']:.1f}, A = {fa.A:.0f}\\n"
+       f"dashed: random groups (section 4), s = {fr30.params['s']:.2f}, A = {fr30.A:,.0f}", fontsize=9,
+       ha="right", va="bottom")
 a.set_xticks(range(0, 31, 5)); a.set_xlim(-.8, 30.8); a.set_ylim(-.03, 1.06)
-a.set_xlabel("producers in a group of 30"); a.set_ylabel("benefit to each member (fraction of maximum)")
-a.set_title("A. The fitted benefit in groups of 30, plausible limits", loc="left")
+a.set_xlabel("producers in a group of 30"); a.set_ylabel("benefit to each member (fraction of maximum;\\ntimes A for e-folds of growth in 5 days)")
+a.set_title("A. The fitted benefit in groups of 30", loc="left")
 for s in (1, 5, 10):
     col = cmap((s - 1) / 9)
     q = mm[mm.serum == s]
@@ -925,7 +926,21 @@ b.set_xlim(0, 1); b.set_xlabel("producer frequency")
 b.set_ylabel("selection on producers\\n(change in log-odds per 5 days)")
 b.set_title("B. Selection with assortment (solid) and without (dashed)", loc="left")
 b.legend(frameon=False, fontsize=9, loc="center right")
-for ax in (a, b):
+# C: pure producer culture against pure non-producer culture, A - cost (e-folds over 5 days), over the serum levels
+cands = [("random\\ngroups\\nof 3", fits["logistic"]), ("groups of\\n30 with\\nassortment", fa), ("random\\ngroups\\nof 30", fr30)]
+for i, (lab, fr) in enumerate(cands):
+    gap = fr.A - np.array(list(fr.kappa.values()))
+    cc.plot([i, i], [gap.min(), gap.max()], color="C0", lw=3)
+    cc.plot(i, np.sqrt(gap.min() * gap.max()), "o", ms=8, color="C0")
+    cc.text(i, gap.max() * 1.3, f"{gap.min():,.1f}-{gap.max():,.1f}" if gap.max() < 100 else f"{gap.min():,.0f}",
+            fontsize=8.5, ha="center", va="bottom")
+cc.set_yscale("log"); cc.set_ylim(0.8, 8000); cc.set_xlim(-0.6, 2.6)
+cc.set_xticks(range(3), [lab for lab, _ in cands], fontsize=8.5)
+cc.axhline(3.5, color="k", lw=0.8, ls=":")
+cc.text(1.3, 3.2, "most growth in 5 days\\nat one doubling a day", fontsize=8, va="top")
+cc.set_ylabel("difference in 5-day growth (e-folds),\\npure producer vs pure non-producer culture")
+cc.set_title("C. Size of the benefit", loc="left")
+for ax in (a, b, cc):
     ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()""",
 """md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4.
