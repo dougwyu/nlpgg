@@ -890,6 +890,28 @@ for label, kw in [("n = 3, random groups", dict(n=3)),
                      rest_points_5pct=[round(e.x, 2) for e in fr.equilibria(5) if 0 < e.x < 1]))
     af[label] = fr
 pd.DataFrame(rows).set_index("model")""",
+"""md:Random groups of 30 with the same plausible limits, with the steepness of the benefit held fixed. "Peak" is the highest point of the benefit part of selection (*A* times the average step), and "ends" its values at 0% and 100% producers, in change of log-odds per 5 days:""",
+"""def fit_fixed_s_limits(nn, s, kappa_max=5.0, A_max=10.0):
+    def resid(v):
+        G = dyn.benefit_gradient(core.xm.to_numpy(), make_benefit("logistic", h=v[0], s=s), nn)
+        return core.beta - (v[1] * G - v[2:][idx])
+    r = min((least_squares(resid, np.r_[h0, 5.0, np.full(10, 0.3)],
+                           bounds=(np.r_[0, 0, [0] * 10], np.r_[1, A_max, [kappa_max] * 10])) for h0 in (0.3, 0.5, 0.7)),
+            key=lambda q: q.cost)
+    k = 12   # h, A and 10 costs
+    return m * np.log(2 * r.cost / m) + 2 * k + 2 * k * (k + 1) / (m - k - 1), r.x
+x01 = np.linspace(0, 1, 301)
+rows = []
+for s in (3.0, 6.6, 10.0, 20.0, 40.0):
+    a, v = fit_fixed_s_limits(30, s)
+    b_s = make_benefit("logistic", h=v[0], s=s)
+    G = v[1] * dyn.benefit_gradient(x01, b_s, 30)
+    k5 = v[2 + lev.index(5)]
+    rows.append(dict(s=s, dAICc=round(a - fits["logistic"].aicc), A=round(v[1], 1), peak=round(G.max(), 2),
+                     ends=f"{G[0]:.2f} / {G[-1]:.2f}",
+                     rest_points_5pct=[round(e.x, 2) for e in dyn.equilibria_of(
+                         lambda z: v[1] * dyn.benefit_gradient(z, b_s, 30) - k5) if 0 < e.x < 1]))
+pd.DataFrame(rows).set_index("s")""",
 """md:In the plausible fit with assortment, switch assortment off while keeping its benefit curve and its costs:""",
 """fa = af["n = 30, assortment, plausible limits"]
 rows = []
@@ -943,7 +965,7 @@ cc.set_title("C. Size of the benefit", loc="left")
 for ax in (a, b, cc):
     ax.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()""",
-"""md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4. The failure is not a lack of curvature: the best plausible random-group fit is already steep (*s* ≈ 6.6, like the *n* = 3 fit), and steeper curves fit worse (fixing *s* at 10, 20 or 40 gives ΔAICc 330 to 505), because they narrow the hump in selection to a spike. The trouble is that in random groups of 30 each extra producer returns only about a thirtieth of its step to itself, so with a benefit of plausible size producers get too little back to match the selection the data show.
+"""md:* **With plausible sizes, random groups of 30 fail.** They fit worse than no frequency dependence at all (ΔAICc 278, against 270 for the linear model). With the default limits they fit only through the enormous benefit and cost of section 4. The failure is not a lack of curvature: the best plausible random-group fit is already steep (*s* ≈ 6.6, like the *n* = 3 fit), and steeper curves fit worse (second table: fixing *s* at 10, 20 or 40 gives ΔAICc 330 to 505), because they narrow the hump in selection to a spike that falls to zero at both ends. Every fixed steepness still gives a threshold and a stable mixture at 5% serum; what fails is the size and shape of selection. The trouble is that in random groups of 30 each extra producer returns only about a thirtieth of its step to itself, so with a benefit of plausible size producers get too little back to match the selection the data show.
 * **Assortment rescues them.** With *ρ* ≈ 0.45 and a steep sigmoid (*s* ≈ 6.3), a group of 30 fits within 4.6 AICc units of the *n* = 3 fit, about 2 of them the penalty for the extra parameter, with the same rest points. Allowing costs up to 10 gives *ρ* ≈ 0.54 and ΔAICc 3.2.
 * **Switching assortment off makes producers lose everywhere.** With the same benefit curve and costs, selection on producers is −3.3 to −4.5 at every frequency and serum level. With assortment, it peaks at +1.05 at 1% serum and falls with serum; the curved benefit then gives a threshold and a stable mixture at 3–6% serum (0.17 and 0.77 at 5%), fixation at 1–2% and loss from 7%.
 

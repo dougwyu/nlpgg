@@ -10,11 +10,18 @@ Candidate papers to reanalyse with the NLPGG data-fitting tool. The papers aren'
 
 ## Core microbial cases (frequency-only, fit the existing templates)
 
-- [ ] **Archetti, Ferraro & Christofori 2015 PNAS** (IGF-II, mouse insulinoma cells). Fig. 3C competition data from Marco; draft in `tutorials/07_archetti2015_igf2.ipynb`. (Fig. 4C mixture growth dropped: Marco says those data may not be reliable.) A stable mixture falling with serum and, from 4% serum, a threshold rising with serum (as in the paper's Fig. 3A–B); linear rejected; rest points robust to group size, but n, the costs and the benefit's steepness are not identified.
+- [ ] **Archetti, Ferraro & Christofori 2015 PNAS** (IGF-II, mouse insulinoma cells). Fig. 3C competition data from Marco; draft in `tutorials/07_archetti2015_igf2.ipynb`. (Fig. 4C mixture growth dropped: Marco says those data may not be reliable.) A stable mixture falling with serum and, from 4% serum, a threshold rising with serum (as in the paper's Fig. 3A–B); linear rejected; rest points robust to group size, but n, the costs and the benefit's steepness are not identified. With a realistic group of 30 and a benefit and costs of plausible size, positive assortment (relatedness about 0.45–0.55) is also needed: assortment keeps the producers, the curved benefit makes them coexist (tutorial section 5).
   - [x] Which cell type do the values count? Non-producers (Marco, PR #6; labelled spreadsheet `data/archetti2015/Fig3c.xlsx`).
   - [x] A measurement floor? No (Marco): ordinary measurements. The 97.7% producer mixture is now in the fits.
   - [x] Were the starting frequencies measured? Yes, by flow cytometry at seeding (Marco).
-  - [ ] From 97.7% producers, selection is about −0.5 at every serum level, so the fits miss the stable mixture at 1–2% serum. Ask Marco what could make non-producers gain there whatever the serum.
+  - [ ] From 97.7% producers, selection is about −0.5 at every serum level, so the fits miss the stable mixture at 1–2% serum. What could make non-producers gain there whatever the serum? (Asked on PR #6; waiting.)
+  - [ ] How far does IGF-II act (on the producing cell, its neighbours, or across the well), and was n = 30 in the paper based on the biology? (Asked on PR #6; waiting.)
+  - [ ] How patchy were the monolayers (images?): the n = 30 fit needs relatedness of about 0.45–0.55 between neighbours. (Asked on PR #6; waiting.)
+  - [ ] Monoculture growth of the +/+ and −/− lines over 5 days at each serum level. The fits imply that pure producer cultures out-grow pure non-producer cultures by 1.6–2.8 e-folds (n = 3) or 4.0–5.3 e-folds (n = 30 with assortment). (Asked on PR #6; waiting.)
+  - [ ] The +IGF-II panel of Fig. 3C (5% serum with IGF-II added): the benefit without the cost. (Asked on PR #6; waiting.)
+  - [ ] Bootstrap the n = 30 assortment fit over replicate experiments to see how well relatedness is pinned. Slow, so keep it out of the notebook's default run.
+  - [ ] Take tutorial 07 out of draft once Marco has answered.
+  - [ ] Port `nlpgg.frequency` (with assortment) to R and Mathematica, if tutorial 07 is to have those versions.
 - [ ] **MacLean et al. 2010 PLoS Biol** (yeast invertase, SUC2). Productivity of mixtures vs cooperator frequency peaks at an intermediate mix, so `fit_mean_fitness` and `fit_type_fitness` apply directly. Same system as Gore 2009. In Zotero with PDF. Data: digitise from figures.
 - [ ] **Ross-Gillespie et al. 2007 Am Nat** (*P. aeruginosa* pyoverdine). Cheater relative fitness and mixed-culture productivity both fall with cheater frequency. The authors explain this through kin selection; a saturating benefit gives the same pattern with no population structure. Relative fitness only, so b and c are only partly identifiable. Not in Zotero (free PDF on Andy Gardner's site). Data: digitise.
 - [ ] **Smith, Van Dyken & Zee 2010 Science** (*Myxococcus*, generalised Hamilton's rule). The authors already allow non-additive b and c, so this is a validation case: does an explicit NLPGG fit recover their result? In Zotero with PDF. Data: digitise or check the supplement.
