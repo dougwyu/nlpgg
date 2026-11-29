@@ -3,6 +3,38 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-11-29
+
+### Fixes found while building the Paper2Agent MCP server
+
+* **Fixed: a linear benefit at c = 1/n gave nonsense equilibria** (Python and R). There
+  the gradient of selection is zero for every x (a cooperator's own contribution exactly
+  repays its cost), but rounding left values of about 1e-16 with random signs.
+  `equilibria()` read these as hundreds of rest points (for example 1001 at n = 5, half
+  "stable"), or raised a root-finder error (n = 10), and `conclusion_map()` reported
+  "stable coexistence" for these cells. `equilibria_of()` now detects a gradient that is
+  zero to within 1e-12 everywhere and raises `NeutralDynamicsError` (Python, a
+  `ValueError`) or an error of class `nlpgg_neutral` (R). Scans carry on: `conclusion_map()`
+  gives the new code -1 (neutral), `phase_table()` has a `neutral` column,
+  `theory.classify_outcome()` returns 0 (its code for a bifurcation point), the fit summary
+  prints "equilibria: neutral", and Python's `plot_conclusion_map()` draws neutral cells
+  white. Costs even 1e-6 away from 1/n are unaffected. The Mathematica version
+  (`EquilibriaOf`, `ConclusionMap`) has not been updated yet.
+* **Fixed: `llm_agents.predict()` always called the linear game "defect"**. In the linear
+  game a player's own contribution returns b/N to itself, so cooperation is dominant when
+  c/b < 1/N; the label now follows the equilibria, and c/b = 1/N is reported as neutral. The
+  study's conditions (c/b = 0.1, N = 30) are unchanged.
+* **Fixed: the Gore template had the wrong columns.**
+  `data/templates/gore2009_equilibria_template.csv` now has the columns that
+  `gore2009.predict_equilibria()` and `fit_equilibria()` read, the same as
+  `data/gore2009/equilibria_supfig12.csv` (`histidine_X`, `glucose_pct`, `f_eq`, `f_lo`,
+  `f_hi`, `extinct`, `source`); the old ones (`histidine`, `glucose_percent`, `x_eq`)
+  failed with an AttributeError.
+* **Corrected in tutorial 4**: the claim that the long-run cooperator frequency of the
+  density-dependent simulation is "within about 0.01" of the prediction. Single runs scatter
+  with a standard deviation of about 0.04 (the tutorial's own run ends 0.05 below); the mean
+  of 10 replicate runs is within 0.003.
+
 ## 2026-11-27
 
 ### Gore fit and logistic benefit: fixes found while testing the Mathematica version

@@ -83,14 +83,29 @@ replicator_rhs <- function(x, b, n, c) x * (1 - x) * selection_gradient(x, b, n,
 #' Interior roots of g are located on a grid and refined with \code{uniroot};
 #' an interior root is stable when g changes sign from + to -. x = 0 is stable
 #' if g(0) < 0 and x = 1 if g(1) > 0.
+#'
+#' If |g| <= 1e-12 at every grid point the gradient is zero up to rounding (for
+#' example a linear benefit with c = 1/n): every x is a neutral rest point, and an
+#' error of class \code{nlpgg_neutral} is signalled instead of reading the signs of
+#' rounding errors as spurious rest points.
 #' @param g vectorised function of x
 #' @param grid number of grid points
 #' @return data frame with columns \code{x} and \code{stable}
 #' @export
 equilibria_of <- function(g, grid = 2001) {
   xs <- seq(0, 1, length.out = grid)
-  .equilibria_from_grid(xs, g(xs), g)
+  gs <- g(xs)
+  if (all(abs(gs) <= .neutral_tol)) {
+    stop(structure(class = c("nlpgg_neutral", "error", "condition"), list(
+      message = paste("neutral dynamics: the gradient of selection is zero for every x",
+                      "(|beta| <= 1e-12), so every frequency is a rest point and none is",
+                      "stable or unstable; this happens for a linear benefit with c = 1/n"),
+      call = NULL)))
+  }
+  .equilibria_from_grid(xs, gs, g)
 }
+
+.neutral_tol <- 1e-12
 
 #' All rest points of the replicator dynamics, with their stability
 #' @inheritParams dynamics
@@ -122,18 +137,25 @@ critical_cost <- function(b, n, grid = 2001) {
 }
 
 #' Equilibria for each cost in a vector of costs
+#'
+#' A cost at which the dynamics are neutral (see \code{equilibria_of}) gives a row with
+#' \code{neutral = TRUE}, empty interior columns and neither boundary stable.
 #' @inheritParams dynamics
 #' @param costs vector of costs
 #' @return data frame with one row per cost
 #' @export
 phase_table <- function(b, n, costs) {
   do.call(rbind, lapply(costs, function(c) {
-    e <- equilibria(b, n, c)
+    e <- tryCatch(equilibria(b, n, c), nlpgg_neutral = function(cond) NULL)
+    if (is.null(e)) {
+      return(data.frame(c = c, stable_interior = "", unstable_interior = "",
+                        x0_stable = FALSE, x1_stable = FALSE, neutral = TRUE))
+    }
     inner <- e$x > 0 & e$x < 1
     data.frame(c = c,
                stable_interior = paste(signif(e$x[inner & e$stable], 4), collapse = ", "),
                unstable_interior = paste(signif(e$x[inner & !e$stable], 4), collapse = ", "),
-               x0_stable = e$stable[1], x1_stable = e$stable[nrow(e)])
+               x0_stable = e$stable[1], x1_stable = e$stable[nrow(e)], neutral = FALSE)
   }))
 }
 

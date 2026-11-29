@@ -174,9 +174,13 @@ print.nlpgg_fit <- function(x, ...) {
     }
   }
   if (!is.na(x$params["c"])) {
-    e <- fitted_equilibria(x)
-    cat("  equilibria:", paste(sprintf("%.3f (%s)", e$x, ifelse(e$stable, "stable", "unstable")),
-                               collapse = ", "), "\n")
+    e <- tryCatch(fitted_equilibria(x), nlpgg_neutral = function(cond) NULL)
+    if (is.null(e)) {
+      cat("  equilibria: neutral (the gradient of selection is zero for every x)\n")
+    } else {
+      cat("  equilibria:", paste(sprintf("%.3f (%s)", e$x, ifelse(e$stable, "stable", "unstable")),
+                                 collapse = ", "), "\n")
+    }
   }
   invisible(x)
 }
@@ -207,14 +211,17 @@ compare_models <- function(fit_fn, kinds = c("linear", "power", "logistic")) {
 profile_group_size <- function(fit_fn, ns) stats::setNames(lapply(ns, fit_fn), ns)
 
 .classify <- function(b, n, c) {
-  e <- equilibria(b, n, c, grid = 801)
+  e <- tryCatch(equilibria(b, n, c, grid = 801), nlpgg_neutral = function(cond) NULL)
+  if (is.null(e)) return(-1L)
   if (any(e$stable & e$x > 0 & e$x < 1)) 1L else if (e$stable[nrow(e)]) 2L else 0L
 }
 
 #' Classify the dynamics over group sizes and costs
 #'
-#' Outcome codes: 0 defection fixes from every start (Tragedy); 1 stable coexistence;
-#' 2 cooperation fixes from some start, no stable interior point.
+#' Outcome codes: -1 neutral, the gradient of selection is zero for every x (a
+#' bifurcation point, e.g. a linear benefit with c = 1/n); 0 defection fixes from every
+#' start (Tragedy); 1 stable coexistence; 2 cooperation fixes from some start, no stable
+#' interior point.
 #' @param b benefit function (same at every n)
 #' @param ns group sizes
 #' @param costs costs

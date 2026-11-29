@@ -86,6 +86,19 @@ def replicator_rhs(x, b: BenefitFn, n: int, c: float) -> np.ndarray:
     return x * (1 - x) * gradient(x, b, n, c)
 
 
+NEUTRAL_TOL = 1e-12
+
+
+class NeutralDynamicsError(ValueError):
+    """The gradient of selection is zero for every x, so every frequency is a rest point.
+
+    This is a bifurcation point, not a numerical failure: for example a linear benefit
+    b(i) = i/n with c = 1/n, where a cooperator's own contribution exactly repays its
+    cost.  Every x is then neutrally stable and there are no stable or unstable
+    equilibria to report.
+    """
+
+
 @dataclass
 class Equilibrium:
     x: float
@@ -101,12 +114,22 @@ def equilibria_of(grad_fn, grid: int = 2001) -> list[Equilibrium]:
     Interior roots of g on (0, 1) are located on a grid and refined with Brent's
     method; an interior root is stable when g changes sign from + to -.  x=0 is
     stable if g(0) < 0 and x=1 is stable if g(1) > 0.
+
+    Raises ``NeutralDynamicsError`` when |g| <= ``NEUTRAL_TOL`` at every grid point:
+    the gradient is then zero up to rounding (e.g. a linear benefit with c = 1/n), and
+    the signs of the rounding errors would otherwise be read as hundreds of spurious
+    rest points.
     """
     def f(z):
         return float(np.atleast_1d(grad_fn(np.array([z])))[0])
 
     xs = np.linspace(0.0, 1.0, grid)
     g = np.asarray(grad_fn(xs), dtype=float)
+    if np.all(np.abs(g) <= NEUTRAL_TOL):
+        raise NeutralDynamicsError(
+            "neutral dynamics: the gradient of selection is zero for every x "
+            f"(|beta| <= {NEUTRAL_TOL:g}), so every frequency is a rest point and none is "
+            "stable or unstable; this happens for a linear benefit with c = 1/n")
     out = [Equilibrium(0.0, bool(g[0] < 0))]
     # scan every grid cell, including the first and the last: a root closer to
     # 0 or 1 than one grid step must not be missed
@@ -155,16 +178,26 @@ def critical_cost(b: BenefitFn, n: int, grid: int = 2001) -> float:
 
 
 def phase_table(b: BenefitFn, n: int, costs) -> list[dict]:
-    """Equilibria for each cost in ``costs`` (useful for scanning the cost axis)."""
+    """Equilibria for each cost in ``costs`` (useful for scanning the cost axis).
+
+    A cost at which the dynamics are neutral (``NeutralDynamicsError``) gives a row
+    with ``neutral=True``, empty interior lists and neither boundary stable.
+    """
     rows = []
     for c in np.atleast_1d(costs):
-        eqs = equilibria(b, n, float(c))
+        try:
+            eqs = equilibria(b, n, float(c))
+        except NeutralDynamicsError:
+            rows.append({"c": float(c), "stable_interior": [], "unstable_interior": [],
+                         "x0_stable": False, "x1_stable": False, "neutral": True})
+            continue
         rows.append({
             "c": float(c),
             "stable_interior": [e.x for e in eqs if e.stable and 0 < e.x < 1],
             "unstable_interior": [e.x for e in eqs if not e.stable and 0 < e.x < 1],
             "x0_stable": eqs[0].stable,
             "x1_stable": eqs[-1].stable,
+            "neutral": False,
         })
     return rows
 

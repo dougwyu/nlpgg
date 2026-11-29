@@ -132,3 +132,9 @@ def test_bootstrap_type_fitness_is_tight():
     assert r["share_coexistence"] == 1.0
     lo, hi = r["interval_90"]
     assert lo < 0.651 < hi and hi - lo < 0.05
+
+
+def test_classify_outcome_neutral_linear_is_bifurcation_code_0():
+    assert th.classify_outcome(make_benefit("linear"), 10, 0.1) == 0
+    assert th.classify_outcome(make_benefit("linear"), 10, 0.05) == 5
+    assert th.classify_outcome(make_benefit("linear"), 10, 0.2) == 1

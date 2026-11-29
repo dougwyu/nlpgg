@@ -26,7 +26,7 @@ Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not ext
 | `mixtures_mean_fitness_template.csv` | `fit_mean_fitness` | `x` producer fraction, `w_mean` growth/yield of the mixture |
 | `mixtures_type_fitness_template.csv` | `fit_type_fitness` | `x`, `w_coop`, `w_def` (NaN where a type is absent) |
 | `benefit_curve_template.csv` | `fit_benefit_curve` | `i` cooperators, `n` group size, `y` benefit |
-| `gore2009_equilibria_template.csv` | `tutorials/03` | equilibrium cooperator fraction per histidine level |
+| `gore2009_equilibria_template.csv` | `gore2009.fit_equilibria`, `tutorials/03` | `histidine_X` histidine (multiple of the standard concentration), `glucose_pct` added glucose (%), `f_eq` equilibrium cooperator fraction, `f_lo`/`f_hi` error bars, `extinct` 1 if the cooperators went extinct, `source`; same columns as `gore2009/equilibria_supfig12.csv` |
 
 ## Candidate datasets
 

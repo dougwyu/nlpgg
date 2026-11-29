@@ -388,7 +388,7 @@ plt.tight_layout()""",
 
 The collapse point depends on the starting state. `d_collapse = 1 − x_u` is where even an all-cooperator population falls below the unstable point. A population starting at q0 = 0.9 collapses slightly earlier, where 0.9(1 − d) < x_u (d ≈ 0.70 here).
 
-The population really does sit at K(1−d) in the simulation. The cooperator frequency fluctuates around the prediction (finite-population drift; across replicate runs the long-run mean is within about 0.01 of it):""",
+The population really does sit at K(1−d) in the simulation. The cooperator frequency fluctuates around the prediction because of finite-population drift. Single runs are noisy here: the run below settles about 0.05 under the prediction, and replicate runs scatter with a standard deviation of about 0.04. The average over replicate runs does match the prediction (within 0.003 for 10 runs with seeds 1 to 10):""",
 """b = make_benefit("threshold", k=4)
 r = wm.simulate_density_dependent(b, 8, 0.2, d=0.3, K=2000, generations=800, q0=0.9, seed=0)
 fig, ax = plt.subplots(1, 2, figsize=(10, 3.2))
