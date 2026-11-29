@@ -133,3 +133,19 @@ test_that("Gore fit finds the global optimum with alpha fixed (as in Python)", {
                            x0 = c(-1.5, 1, 0.01, -1))
   expect_equal(f$misfit, 199.0368, tolerance = 1e-6)
 })
+
+test_that("a linear benefit at c = 1/n is neutral, as in Python", {
+  b <- make_benefit("linear")
+  for (n in c(4, 5, 10, 20)) {
+    expect_error(equilibria(b, n, 1 / n), "neutral", class = "nlpgg_neutral")
+    e <- equilibria(b, n, 1 / n - 1e-6)
+    expect_equal(e$x, c(0, 1)); expect_equal(e$stable, c(FALSE, TRUE))
+    e <- equilibria(b, n, 1 / n + 1e-6)
+    expect_equal(e$x, c(0, 1)); expect_equal(e$stable, c(TRUE, FALSE))
+  }
+  m <- conclusion_map(b, ns = c(5, 10), costs = c(0.1, 0.2, 0.3))
+  expect_equal(m$outcome, matrix(c(2L, -1L, -1L, 0L, 0L, 0L), nrow = 2))
+  p <- phase_table(b, 10, c(0.05, 0.1, 0.2))
+  expect_equal(p$neutral, c(FALSE, TRUE, FALSE))
+  expect_equal(p$x1_stable, c(TRUE, FALSE, FALSE))
+})

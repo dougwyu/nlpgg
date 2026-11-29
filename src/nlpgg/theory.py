@@ -82,9 +82,13 @@ def classify_outcome(b: BenefitFn, n: int, c: float, grid: int = 2001) -> int:
 
     Uses the rest points and their stability, so it is valid for any benefit;
     code 0 flags patterns outside the five cases (possible only when the gains are
-    not single-peaked, e.g. a double logistic, or exactly at a bifurcation).
+    not single-peaked, e.g. a double logistic, or exactly at a bifurcation, including
+    neutral dynamics such as a linear benefit with c = 1/n).
     """
-    eqs = dyn.equilibria(b, n, c, grid=grid)
+    try:
+        eqs = dyn.equilibria(b, n, c, grid=grid)
+    except dyn.NeutralDynamicsError:
+        return 0
     x0, x1 = eqs[0].stable, eqs[-1].stable
     inner = [e.stable for e in eqs if 0.0 < e.x < 1.0]
     if inner == [] and x0 and not x1:

@@ -85,9 +85,13 @@ class FitResult:
             se = self.stderr.get(k, np.nan)
             lines.append(f"  {k:>6} = {v:.4g}  (SE {se:.2g})")
         if self.c is not None:
-            eq = self.equilibria()
-            lines.append("  equilibria: " + ", ".join(
-                f"{e.x:.3f} ({'stable' if e.stable else 'unstable'})" for e in eq))
+            try:
+                eq = self.equilibria()
+                lines.append("  equilibria: " + ", ".join(
+                    f"{e.x:.3f} ({'stable' if e.stable else 'unstable'})" for e in eq))
+            except dyn.NeutralDynamicsError:
+                lines.append("  equilibria: neutral (the gradient of selection is zero "
+                             "for every x)")
         return "\n".join(lines)
 
 
@@ -268,6 +272,8 @@ def conclusion_map(benefit: BenefitFn | None = None, ns=(5, 10, 20, 50),
 
     Returns a dict with arrays ``ns``, ``costs`` and an integer matrix ``outcome``
     (rows = n, columns = c):
+       -1  neutral: the gradient of selection is zero for every x (a bifurcation
+           point, e.g. a linear benefit with c = 1/n; see dynamics.NeutralDynamicsError)
         0  defection fixes from every start (Tragedy)
         1  stable coexistence of cooperators and defectors
         2  cooperation fixes from some start, no stable interior point
@@ -280,7 +286,11 @@ def conclusion_map(benefit: BenefitFn | None = None, ns=(5, 10, 20, 50),
         if fit_fn is not None:
             b = fit_fn(*fit_args, n=int(n), **(fit_kwargs or {})).benefit
         for k, c in enumerate(costs):
-            eqs = dyn.equilibria(b, int(n), float(c), grid=801)
+            try:
+                eqs = dyn.equilibria(b, int(n), float(c), grid=801)
+            except dyn.NeutralDynamicsError:
+                out[a, k] = -1
+                continue
             if any(e.stable and 0 < e.x < 1 for e in eqs):
                 out[a, k] = 1
             elif eqs[-1].stable:

@@ -96,3 +96,14 @@ def test_paper_numbers_match_reference(outputs, name):
     ref = pd.read_csv(APP / "reference_results" / name)
     assert list(new.columns) == list(ref.columns)
     pd.testing.assert_frame_equal(new, ref, check_dtype=False, rtol=1e-2)
+
+
+def test_predict_linear_game_follows_c_over_b_against_1_over_N():
+    # own contribution returns b/N to oneself, so cooperation is dominant when c/b < 1/N
+    assert L.predict("npd", N=30, b=10, c=1)["prediction"] == "defect (dominant strategy)"
+    low = L.predict("npd", N=30, b=10, c=0.2)
+    assert low["prediction"] == "cooperate (dominant strategy)"
+    assert low["stable"] == [1.0]
+    neutral = L.predict("npd", N=30, b=30, c=1)
+    assert neutral["prediction"].startswith("neutral")
+    assert neutral["stable"] == [] and np.isnan(neutral["x_star"])
