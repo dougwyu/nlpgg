@@ -8,3 +8,6 @@ mathematica/run_checks_log.txt
 
 # LLM-agent outputs (regenerate with applications/llm_agents/reproduce_paper.py)
 applications/llm_agents/results/
+
+# Paper2Agent build (contains unpublished manuscript text; do not commit)
+/paper2agent/
