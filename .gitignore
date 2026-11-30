@@ -11,3 +11,6 @@ applications/llm_agents/results/
 
 # Paper2Agent build (contains unpublished manuscript text; do not commit)
 /paper2agent/
+
+# Personal editor settings (VS Code / Positron)
+.vscode/
