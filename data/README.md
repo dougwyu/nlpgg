@@ -14,6 +14,10 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
 | `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
+| `rossgillespie2007_fig3a_relative_fitness.csv` | Ross-Gillespie, Gardner, West & Griffin 2007 *Am Nat* 170:331, Fig. 3A | cheater relative fitness v (change in cheater odds over 24 h) vs initial cheater proportion, *P. aeruginosa* pyoverdine, strain pairs A, B, C. Raster figure: markers located by fitting discs (`dev/extract_rossgillespie2007.py`), precision about 2%; replicates hidden behind another marker are missing (80 of 105) |
+| `rossgillespie2007_fig3b_productivity.csv` | same, Fig. 3B | final density (cells/ml) of the same mixed cultures; not paired with Fig. 3A within treatments (88 of 111) |
+| `rossgillespie2007_fig4a_relative_fitness.csv` | same, Fig. 4A | strain pair A, v after 6 h (open circles) or 24 h (filled); lower precision, open and filled markers overlap |
+| `rossgillespie2007_fig4b_productivity.csv` | same, Fig. 4B | strain pair A, final density after 6 h or 24 h |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
 
@@ -35,7 +39,6 @@ Already held by the authors
 - MacNulty et al. 2011 Behav Ecol (wolves hunting elk): benefit vs number of hunters (used in manuscript Fig. 3B)
 
 Microbes (digitise from figures unless data are deposited)
-- Ross-Gillespie et al. 2007 Am Nat: pyoverdine, relative fitness vs cooperator frequency
 - MacLean et al. 2010 PLoS Biol: yeast productivity vs cooperator frequency
 - Smith, Van Dyken & Zee 2010 Science: Myxococcus sporulation across mixing ratios
 - Sanchez & Gore 2013 PLoS Biol; Celiker & Gore 2012 Mol Syst Biol; Yurtsev et al. 2013 Mol Syst Biol: density and frequency trajectories

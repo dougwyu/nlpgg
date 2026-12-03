@@ -3,6 +3,27 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-12-03
+
+### Ross-Gillespie et al. 2007 reanalysis (tutorial 08)
+
+* **New: tutorial 08** (`tutorials/08_rossgillespie2007_reanalysis.ipynb`, Python only):
+  *Pseudomonas* pyoverdine cheaters. Compares a saturating benefit in a well-mixed
+  population with the paper's cooperation-dependent growth and structure models.
+* **New: `fit_relative_fitness()`** fits the log relative fitness of defectors from
+  competition assays, ln v = −A β(x); `relative_fitness_curve()` gives its predictions,
+  `type_fitness_from_competition()` turns relative fitness plus final density into each
+  type's log fold growth for `fit_type_fitness()`, and `theory.equivalent_relative_fits()`
+  returns the exact family of fits that relative fitness cannot tell apart (the equilibria
+  are the same in all of them; the cost is not). Python only for now; R and Mathematica
+  have not been updated.
+* **New data:** `data/rossgillespie2007_fig3a_relative_fitness.csv`,
+  `..._fig3b_productivity.csv`, `..._fig4a_relative_fitness.csv` and
+  `..._fig4b_productivity.csv`, also in `r/inst/extdata/`. The figures are raster images,
+  so markers were located by fitting discs to the pixels (`dev/rasterdots.py`,
+  `dev/extract_rossgillespie2007.py`); refitting the published regressions reproduces their
+  exponents.
+
 ## 2026-11-29
 
 ### Fixes found while building the Paper2Agent MCP server

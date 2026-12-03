@@ -273,6 +273,44 @@ def equivalent_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
     return out
 
 
+def equivalent_relative_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
+    """Parameter sets that reproduce a ``fit_relative_fitness`` result *exactly*.
+
+    For lam > -1 with b'(j) = (b(j) + lam j/n)/(1 + lam) still non-decreasing,
+    c' = (c + lam/n)/(1 + lam) in [0, 1) and A' = A (1 + lam), the predicted
+    ln v = -A beta(x) is unchanged for every x, because beta' = beta / (1 + lam).
+    Unlike ``equivalent_fits`` (mixture growth), the equilibria are the same for
+    every member: relative fitness identifies where selection changes sign, not
+    the cost.
+
+    Each item: dict(lam, A, c, max_abs_difference, outcome, stable, unstable).
+    """
+    n = fit.n
+    bv = np.asarray(fit.benefit(np.arange(n + 1), n), float)
+    j = np.arange(n + 1)
+    p = fit.params
+    xs = np.linspace(0.0, 1.0, 201)
+    ref = -p["A"] * dyn.gradient(xs, fit.benefit, n, p["c"])
+    out = []
+    for lam in np.atleast_1d(lams):
+        lam = float(lam)
+        if lam <= -1:
+            continue
+        bp = (bv + lam * j / n) / (1 + lam)
+        cp = (p["c"] + lam / n) / (1 + lam)
+        if np.any(np.diff(bp) < -1e-12) or not (0 <= cp < 1):
+            continue
+        bf = (lambda bp_: (lambda i, m: bp_[np.asarray(i, int)]))(bp)
+        Ap = p["A"] * (1 + lam)
+        pred = -Ap * dyn.gradient(xs, bf, n, cp)
+        eqs = dyn.equilibria(bf, n, cp)
+        out.append(dict(lam=lam, A=Ap, c=cp, max_abs_difference=float(np.abs(pred - ref).max()),
+                        outcome=classify_outcome(bf, n, cp),
+                        stable=[e.x for e in eqs if e.stable and 0 < e.x < 1],
+                        unstable=[e.x for e in eqs if not e.stable and 0 < e.x < 1]))
+    return out
+
+
 # ----------------------------------------------------------------------------
 # group size
 # ----------------------------------------------------------------------------

@@ -601,3 +601,311 @@ for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("06_llm_agents.ipynb", nb6)]:
     nbf.write(book, OUT / name)
 print("written to", OUT)
+
+# ---------------------------------------------------------------- 08
+# Kept as its own block with its own write call, after the loop above, so that it
+# merges cleanly with other tutorials added in parallel.
+SETUP8 = SETUP + """
+import warnings
+import pandas as pd
+from scipy.integrate import solve_ivp
+from scipy.optimize import least_squares
+from nlpgg import fit as F, theory as th
+pd.set_option("display.width", 200)
+warnings.filterwarnings("ignore", category=RuntimeWarning)
+aic = lambda rss, m, k: m * np.log(rss / m) + 2 * k"""
+
+nb8 = nb([
+"""md:# 8. Ross-Gillespie et al. (2007): frequency-dependent cheating in *Pseudomonas*
+
+Ross-Gillespie, Gardner, West & Griffin (2007) *Am Nat* 170:331 (doi:10.1086/519860). **Python only**; there is no R or Mathematica version of this tutorial yet.
+
+*Pseudomonas aeruginosa* secretes pyoverdine, a siderophore that scavenges iron for any cell nearby. Non-producing mutants ("cheaters") were competed against producers at initial cheater:producer ratios from 1:1000 to 100:1, for three independent strain pairs (A, B, C), in shaken iron-limited medium. The relative fitness of cheaters, v (the change in their odds over 24 h), and the final density of the mixture both fell as cheaters became more common.
+
+**What the paper claimed.** Their models give two routes to frequency dependence under strong selection: (1) *population structure*, where a cell's social environment is enriched for its own genotype (relatedness r between 0 and 1, their Eq. 7 and Fig. 1); and (2) *cooperation-dependent growth*, where cultures with more producers grow for more generations, so cheaters have longer to exploit them (their Eqs. 10-16, Fig. 2). Both are presented as kin selection models with strong selection. They shook the cultures to remove (1) and concluded that the data support (2): the experiment was designed to exclude relatedness through population structure, not to demonstrate it.
+
+**What we ask.** Can a nonlinear public goods game in a well-mixed population (random groups of size n, no assortment) explain the same data? How does it compare with their two models? What can relative fitness data identify?""",
+SETUP8,
+"""md:## The data
+
+Both figures are embedded JPEG images, so the plotted circles were located in the pixels (`dev/extract_rossgillespie2007.py`, using `dev/rasterdots.py`): a union of discs is fitted to each column of markers and the axes are calibrated on the tick marks. One pixel is about 1.7% in v. Markers hidden almost exactly behind another cannot be recovered, so some replicates are missing (the `source` column gives the count for each strain pair).
+
+* `rossgillespie2007_fig3a_relative_fitness.csv`: cheater relative fitness v, three strain pairs, 24 h;
+* `rossgillespie2007_fig3b_productivity.csv`: final density of the mixed culture (cells/ml), same cultures;
+* `rossgillespie2007_fig4a_relative_fitness.csv` and `..._fig4b_productivity.csv`: strain pair A after 6 h or 24 h.
+
+The fitness and density panels show the same cultures, but the figure does not say which point is which, so only treatment means can be paired.""",
+"""fa = pd.read_csv("../data/rossgillespie2007_fig3a_relative_fitness.csv")
+fb = pd.read_csv("../data/rossgillespie2007_fig3b_productivity.csv")
+f4a = pd.read_csv("../data/rossgillespie2007_fig4a_relative_fitness.csv")
+f4b = pd.read_csv("../data/rossgillespie2007_fig4b_productivity.csv")
+print(fa.source.iloc[0])
+fig, ax = plt.subplots(2, 3, figsize=(11, 6), sharex=True)
+for j, pair in enumerate("ABC"):
+    a, b = fa[fa.pair == pair], fb[fb.pair == pair]
+    ax[0, j].loglog(a.cheater_frac, a.v, "o", ms=4); ax[0, j].axhline(1, color="grey", lw=0.8)
+    ax[1, j].loglog(b.cheater_frac, b.density, "o", ms=4)
+    ax[0, j].set_title(f"strain pair {pair} ({len(a)} + {len(b)} points)")
+    ax[1, j].set_xlabel("initial cheater proportion")
+ax[0, 0].set_ylabel("cheater relative fitness v"); ax[1, 0].set_ylabel("final density (cells/ml)")
+plt.tight_layout()""",
+"""md:### Check against the published regressions
+
+The paper reports a power law v = a x<sup>k</sup> and an exponential G = G<sub>0</sub> e<sup>kx</sup> for each pair (x = initial cheater proportion). Refitting them to the extracted points reproduces the published values closely, except for the noisy 6 h relative fitness. Two things in the published equations need care: the power-law intercepts for Fig. 3 only match if x is in **percent** (Fig. 4 uses proportions), and two numbers in the text are misprinted: pair C productivity is about 1.0 × 10<sup>8</sup> e<sup>−2.1x</sup>, not 1.04 × 10<sup>9</sup>, and the 6 h productivity exponent is about +0.38, not +3.824.""",
+"""def power_law(x, v, pct):
+    k, a = np.polyfit(np.log(x * (100 if pct else 1)), np.log(v), 1)
+    return np.exp(a), k
+
+def expo(x, g):
+    k, a = np.polyfit(x, np.log(g), 1)
+    return np.exp(a), k
+
+published = {"A": (4.200, -0.442, 3.56e8, -1.97), "B": (1.856, -0.123, 2.82e8, -2.38),
+             "C": (2.270, -0.176, 1.04e9, -2.13)}
+rows = []
+for pair in "ABC":
+    a, b = fa[fa.pair == pair], fb[fb.pair == pair]
+    pa, pk = power_law(a.cheater_frac.values, a.v.values, pct=True)
+    ea, ek = expo(b.cheater_frac.values, b.density.values)
+    P = published[pair]
+    rows.append(dict(figure="3", pair=pair, v_a=round(pa, 2), v_a_pub=P[0], v_k=round(pk, 3), v_k_pub=P[1],
+                     G0=f"{ea:.2g}", G0_pub=f"{P[2]:.3g}", G_k=round(ek, 2), G_k_pub=P[3]))
+for h, P in [(24, (1.303, -0.241, 1.01e8, -2.779)), (6, (1.117, -0.0361, 1.68e6, 3.824))]:
+    a, b = f4a[f4a.hours == h], f4b[f4b.hours == h]
+    pa, pk = power_law(a.cheater_frac.values, a.v.values, pct=False)
+    ea, ek = expo(b.cheater_frac.values, b.density.values)
+    rows.append(dict(figure=f"4, {h} h", pair="A", v_a=round(pa, 2), v_a_pub=P[0], v_k=round(pk, 3), v_k_pub=P[1],
+                     G0=f"{ea:.2g}", G0_pub=f"{P[2]:.3g}", G_k=round(ek, 2), G_k_pub=P[3]))
+pd.DataFrame(rows)""",
+"""md:## Relative fitness in the nonlinear game
+
+In the model of `nlpgg.dynamics` the gradient of selection β(x) = W<sub>C</sub>(x) − W<sub>D</sub>(x) is the advantage of producers at producer frequency x. If fitness accrues over the assay, the log relative fitness of cheaters is
+
+ln v(x) = −A β(x) = A [c − Σ p<sub>i,n−1</sub>(x) (b(i+1) − b(i))],
+
+with A the length of the assay in units of the benefit. `nlpgg.fit_relative_fitness` fits this. Two consequences follow at once:
+
+* **Linear benefit (the N-person Prisoner's Dilemma): ln v is constant.** This is Hamilton's frequency independence, the paper's Eq. 3.
+* **Saturating (concave) benefit: v falls as cheaters become common.** When producers are rare, a producer's own contribution is on the steep part of the curve, so it gains most from producing exactly where cheaters are common. v = 1 where β = 0, so a sign change in ln v marks a stable mixture.
+
+No relatedness and no change in growth period is needed. The fits below use every replicate, with x = 1 − cheater proportion.""",
+"""def models_rel(a, ns=(2, 3, 5, 10, 30)):
+    x, y = 1 - a.cheater_frac.values, np.log(a.v.values)
+    out = [("linear (constant ln v)", F.fit_relative_fitness(x, y, n=2, kind="linear"))]
+    for n in ns:
+        for kind in ("power", "logistic"):
+            out.append((f"{kind}, n = {n}", th.multistart(F.fit_relative_fitness, x, y, n=n, kind=kind)))
+    return out
+
+rel = {pair: models_rel(fa[fa.pair == pair]) for pair in "ABC"}
+tab = []
+for pair, fits in rel.items():
+    for name, f in fits:
+        st = [] if f.kind == "linear" else [round(1 - e.x, 2) for e in f.equilibria() if e.stable and 0 < e.x < 1]
+        tab.append(dict(pair=pair, model=name, k=f.n_params, AIC=round(f.aic, 1),
+                        stable_cheater_freq=st, **{p: round(v, 3) for p, v in f.params.items() if p != "k"}))
+tab = pd.DataFrame(tab)
+tab["dAIC"] = tab.AIC - tab.groupby("pair").AIC.transform("min")
+tab.sort_values(["pair", "AIC"]).groupby("pair").head(4)[["pair", "model", "k", "AIC", "dAIC", "A", "c", "alpha", "h", "s", "stable_cheater_freq"]]""",
+"""md:The linear null is far worse for pair A (ΔAIC > 20) and for pair C (ΔAIC ≈ 11). For pair B a constant fits best: its apparent frequency dependence rests on the 1:1000 treatment alone (the paper's own R² is 0.24).
+
+Parameter values at larger n run to the edge of the parameter space (A in the thousands, α → 1, c → 1/n). That is not a numerical failure: it is the identifiability problem of the next section.
+
+The observed treatment means bracket the stable mixture without any model: for pair A, v > 1 at 66% cheaters and v < 1 at 99.7%.""",
+"""xs = np.linspace(0, 1, 400)
+fig, ax = plt.subplots(1, 3, figsize=(12, 3.6), sharey=True)
+for j, pair in enumerate("ABC"):
+    a = fa[fa.pair == pair]
+    m = a.assign(lv=np.log(a.v)).groupby("cheater_frac").lv.agg(["mean", "sem"])
+    ax[j].plot(a.cheater_frac, np.log(a.v), "o", color="0.7", ms=4)
+    ax[j].errorbar(m.index, m["mean"], yerr=m["sem"], fmt="ks", ms=5, capsize=2)
+    fits = dict(rel[pair])
+    for name in ("linear (constant ln v)", "power, n = 2", "logistic, n = 3"):
+        ax[j].plot(1 - xs, F.relative_fitness_curve(fits[name], xs), label=name)
+    ax[j].set_xscale("log"); ax[j].axhline(0, color="grey", lw=0.8); ax[j].set_title(f"pair {pair}")
+    ax[j].set_xlabel("initial cheater proportion"); ax[j].set_xlim(5e-4, 1.2)
+ax[0].set_ylabel("ln v"); ax[0].legend(frameon=False, fontsize=8); plt.tight_layout()""",
+"""md:## What relative fitness can and cannot identify
+
+`theory.equivalent_relative_fits` returns a family of parameter sets that give *exactly* the same ln v at every x: add a linear term to the benefit, b → (b + λ i/n)/(1 + λ), and adjust c and A. Within the family β is only rescaled, so:
+
+* **identified:** where v = 1 (the equilibria) and their stability; the sign of the benefit's curvature, because the slope of ln v against x is −A (n − 1) times a weighted average, with positive weights, of the second differences of b (so cheaters doing better when producers are common means a concave, saturating benefit); and the product of the duration A and that curvature;
+* **not identified:** the cost c (it trades exactly against a linear part of the benefit), A separately from the curvature, and the group size n (it trades against steepness).""",
+"""f = dict(rel["A"])["power, n = 2"]
+fam = pd.DataFrame(th.equivalent_relative_fits(f, lams=[-0.3, 0, 0.5, 1, 3, 10]))
+fam[["lam", "A", "c", "max_abs_difference", "stable"]].round(4)""",
+"""prof = tab[tab.model != "linear (constant ln v)"].assign(n=lambda d: d.model.str.extract(r"n = (\\d+)").astype(int),
+                                                       kind=lambda d: d.model.str.split(",").str[0])
+prof.pivot_table(index="n", columns=["pair", "kind"], values="AIC").round(1)""",
+"""md:Beyond n = 3 the AIC changes little: the data do not tell a pair of interacting cells apart from a neighbourhood of 30. The family above keeps the stable mixture fixed while A changes more than ten-fold and the cost moves towards 1/n; how strongly the benefit saturates, as opposed to how long selection acted, is not determined.
+
+## Their mechanism (2): cooperation-dependent growth
+
+In the paper's model cheaters grow at rate 1 + b and producers at 1 for T producer generations, so ln v = b T (their Eq. 13), and frequency dependence comes only from T falling as cheaters become common. Two predictions follow: **v ≥ 1 at every frequency** (with b > 0), and **ln v is proportional to T**.
+
+T can be computed from the data. The type-specific log fold growth of each type follows from the initial proportion, v and the final density (`nlpgg.type_fitness_from_competition`); the paper gives the initial density (about 10<sup>6</sup> cells in 60 µl, added to 6 ml, so 1.65 × 10<sup>5</sup> cells/ml). For producers, T = ln(final/initial producer density).""",
+"""N0 = 1e6 / 6.06
+
+def treatment_means(a, b):
+    lv = a.assign(lv=np.log(a.v)).groupby("cheater_frac").lv.mean()
+    # match each density column to the nearest fitness column (pair C has two rounds at 1:1000)
+    t = [lv.index[np.argmin(np.abs(np.log(lv.index) - np.log(q)))] for q in b.cheater_frac]
+    lg = b.assign(lg=np.log(b.density), t=t).groupby("t").lg.mean()
+    T = pd.DataFrame({"p": lv.index, "ln_v": lv.values, "ln_G": lg.loc[lv.index].values})
+    T["w_coop"], T["w_cheat"] = F.type_fitness_from_competition(1 - T.p, np.exp(T.ln_v), np.exp(T.ln_G), N0)
+    return T
+
+means = {pair: treatment_means(fa[fa.pair == pair], fb[fb.pair == pair]) for pair in "ABC"}
+pd.concat(means, names=["pair"]).round(2)""",
+"""md:In all three pairs the producers' own fold growth (`w_coop`, about 2<sup>9</sup> to 2<sup>11</sup>-fold) changes much less across frequencies than ln v does. Fitting ln v = b T to the replicates:""",
+"""def growth_mechanism(a, T, scale=1.0):
+    # ln v = b * T_C, T_C = producer log fold growth of the replicate's treatment
+    Tc = dict(zip(T.p, T.w_coop - np.log(scale)))
+    X = np.array([Tc[q] for q in a.cheater_frac]); y = np.log(a.v.values)
+    bg = X @ y / (X @ X)
+    return bg, aic(((y - bg * X) ** 2).sum(), len(y), 1), X
+
+def structure_model(a):
+    # the paper's Eq. 7 with h linear (their Fig. 1): v = (g_D/g_C) (1-r)(1-p) / [r + (1-r)(1-p)]
+    p, y = a.cheater_frac.values, np.log(a.v.values)
+    pred = lambda q: q[0] + np.log((1 - q[1]) * (1 - p)) - np.log(q[1] + (1 - q[1]) * (1 - p))
+    r = min((least_squares(lambda q: pred(q) - y, [g, r0], bounds=([-5, 1e-6], [10, 1 - 1e-6]))
+             for g in (0, 1, 2) for r0 in (1e-3, 1e-2, 0.1, 0.5)), key=lambda s: s.cost)
+    return r.x, aic(2 * r.cost, len(y), 2)
+
+rows = []
+for pair in "ABC":
+    a, T = fa[fa.pair == pair], means[pair]
+    y, p = np.log(a.v.values), a.cheater_frac.values
+    bg, aic_g, _ = growth_mechanism(a, T)
+    (g, r), aic_s = structure_model(a)
+    k, a0 = np.polyfit(np.log(p), y, 1)
+    best = min((f for _, f in rel[pair][1:]), key=lambda f: f.aic)
+    rows.append({"pair": pair,
+                 "linear null (1)": dict(rel[pair])["linear (constant ln v)"].aic,
+                 "growth, ln v = b T (1)": aic_g,
+                 "structure, Eq. 7 (2)": aic_s,
+                 "NLPGG, best of table (≤4)": best.aic,
+                 "their power law in p (2)": aic(((y - a0 - k * np.log(p)) ** 2).sum(), len(y), 2),
+                 "b (growth)": bg, "r (Eq. 7)": r,
+                 "T last/T first": T.w_coop.iloc[-1] / T.w_coop.iloc[0],
+                 "ln v last/ln v first": T.ln_v.iloc[-1] / T.ln_v.iloc[0]})
+cmp = pd.DataFrame(rows).set_index("pair").round(2)
+cmp""",
+"""md:Numbers of parameters are in brackets. The growth mechanism improves on the linear null by less than 1 AIC unit for pairs A and B, and by 2.6 for C. Its ln v can only fall by the ratio in `T last/T first` (to 90%, 68% and 60% of its value at 1:1000), whereas the observed ln v falls to 9% (B) or 29% (C), and for pair A changes sign. A sign change is impossible in this model with b > 0; pair A's cheaters lose to producers when common, which the paper reports but does not reconcile with mechanism (2).
+
+The structured model (their Eq. 7) can produce v < 1, and it beats the growth mechanism for pair A. But it concentrates the frequency dependence where cheaters are near fixation, and for pair A it needs relatedness r ≈ 0.03 in a shaken culture, the condition the experiment was designed to rule out.
+
+The paper's descriptive power law in log cheater proportion fits best in all three pairs, decisively for A. Much of that is the 1:1000 treatment, where v depends on an initial proportion estimated from very few cheater colonies: an error there shifts all six replicates together. Refitting without it:""",
+"""rows = []
+for pair in "ABC":
+    a = fa[(fa.pair == pair) & (fa.cheater_frac > 0.002)]
+    T = means[pair][means[pair].p > 0.002]
+    fits = models_rel(a, ns=(2, 3, 5))
+    y, p = np.log(a.v.values), a.cheater_frac.values
+    k, a0 = np.polyfit(np.log(p), y, 1)
+    rows.append({"pair": pair, "n points": len(a),
+                 "linear null": fits[0][1].aic, "growth, ln v = b T": growth_mechanism(a, T)[1],
+                 "structure, Eq. 7": structure_model(a)[1],
+                 "NLPGG best": min(f.aic for _, f in fits[1:]),
+                 "power law in p": aic(((y - a0 - k * np.log(p)) ** 2).sum(), len(y), 2)})
+pd.DataFrame(rows).set_index("pair").round(1)""",
+"""md:Without the 1:1000 treatment the nonlinear game fits pair A much better than the power law (ΔAIC ≈ 14) and pair C somewhat worse (ΔAIC ≈ 4), and the growth mechanism stays within about 2 AIC units of the null in all three pairs.
+
+The initial density matters for T. A higher starting density than stated would make T smaller and its relative changes larger, which favours the growth mechanism. The AIC barely moves:""",
+"""pd.DataFrame({f"N0 x {s}": {pair: round(growth_mechanism(fa[fa.pair == pair], means[pair], s)[1], 1) for pair in "ABC"}
+              for s in (1 / 3, 1, 3, 10)}).rename_axis("AIC of ln v = b T")""",
+"""md:Even with a ten-fold higher starting density the growth mechanism stays well behind the nonlinear game for pairs A and C. (The 6 h cultures in Fig. 4B reached only about 2 × 10<sup>6</sup> cells/ml, so a starting density far above 1.65 × 10<sup>5</sup> is unlikely.)
+
+## Adding productivity: fitness of each type
+
+Treatment means of ln v and of final density give the log fold growth of producers and of cheaters separately. The initial density only shifts both by one constant, which `fit_type_fitness` absorbs into w<sub>0</sub>. With both types, the cost is no longer exactly confounded with a linear part of the benefit, because the linear term changes W<sub>D</sub> itself. The paper's logistic growth model (their Eqs. 15-16: producers grow at rate 1, cheaters at 1 + b, cheaters use 1 + a times the resources) predicts the same two quantities, so the models can be compared on the same ten numbers per pair.""",
+"""def rg_logistic(par, p):
+    b, a, lK, tau = par
+    z0 = N0 / np.exp(lK)
+    wc, wd = [], []
+    for q in p:
+        y0 = [z0 * (1 - q), z0 * q]
+        rhs = lambda t, y: [y[0] * (1 - y[0] - (1 + a) * y[1]), (1 + b) * y[1] * (1 - y[0] - (1 + a) * y[1])]
+        s = solve_ivp(rhs, (0, tau), y0, method="LSODA", rtol=1e-8, atol=1e-14)
+        wc.append(np.log(s.y[0, -1] / y0[0])); wd.append(np.log(s.y[1, -1] / y0[1]))
+    return np.array(wc), np.array(wd)
+
+def fit_rg_logistic(T):
+    res = lambda q: np.concatenate([u - v for u, v in zip(rg_logistic(q, T.p.values), (T.w_coop, T.w_cheat))])
+    return min((least_squares(res, st, bounds=([-0.9, -0.99, np.log(1e6), 1], [5, 50, np.log(1e11), 200]))
+                for st in [(0.2, 0.5, np.log(4e8), 20), (0.1, 3, np.log(1e9), 15)]), key=lambda s: s.cost)
+
+rows, type_fits, rg_fits = [], {}, {}
+for pair in "ABC":
+    T = means[pair]; x = 1 - T.p.values
+    r = fit_rg_logistic(T); rg_fits[pair] = r
+    rows.append(dict(pair=pair, model="their logistic growth (Eqs. 15-16)", k=4, AIC=aic(2 * r.cost, 10, 4),
+                     note=f"b = {r.x[0]:.2f}, a = {r.x[1]:.1f}"))
+    for n in (2, 3, 5, 10):
+        for kind in ("linear", "power", "logistic"):
+            f = th.multistart(F.fit_type_fitness, x, T.w_coop.values, T.w_cheat.values, n=n, kind=kind)
+            type_fits[pair, n, kind] = f
+            try:
+                st = [round(1 - e.x, 2) for e in f.equilibria() if e.stable and 0 < e.x < 1]
+            except Exception:
+                st = "neutral"
+            rows.append(dict(pair=pair, model=f"NLPGG {kind}, n = {n}", k=f.n_params, AIC=f.aic,
+                             note=f"c = {f.params['c']:.2f}, stable cheater freq {st}"))
+tt = pd.DataFrame(rows)
+tt["AICc"] = tt.AIC + 2 * tt.k * (tt.k + 1) / (10 - tt.k - 1)
+tt["dAIC"] = tt.AIC - tt.groupby("pair").AIC.transform("min")
+tt.sort_values(["pair", "AIC"]).groupby("pair").head(5).round(1)""",
+"""for pair in "ABC":
+    print(pair, "their model:", tt[(tt.pair == pair) & tt.model.str.startswith("their")][["AIC", "AICc"]].round(1).values.ravel(),
+          " best NLPGG linear:", tt[(tt.pair == pair) & tt.model.str.contains("linear")].AIC.min().round(1))""",
+"""md:With productivity added the picture is the same. For pair A a saturating benefit in pairs (n = 2) fits far better than a linear benefit (ΔAIC ≈ 11, still > 7 with the small-sample AICc) and far better than the paper's own growth model, which cannot produce the sign change (its fitted resource parameter a runs to the bound). Pair B is best described by a linear benefit: no detectable frequency dependence. For pair C the saturating benefit wins on AIC (ΔAIC ≈ 9), but with ten numbers the small-sample AICc slightly prefers the linear one.
+
+Group size is now weakly identified for pair A (AIC rises from n = 2 to n = 10), because c is pinned by the gap between the two types. The cost estimates (about 0.5 of the maximum benefit for pair A) are large, as expected for strong selection on a single-gene knockout.""",
+"""fig, ax = plt.subplots(1, 3, figsize=(12, 3.6))
+for j, pair in enumerate("ABC"):
+    T = means[pair]; f = type_fits[pair, 2, "power"]; p = f.params
+    ax[j].plot(T.p, T.w_coop, "o", label="producers"); ax[j].plot(T.p, T.w_cheat, "s", label="cheaters")
+    ax[j].plot(1 - xs, p["w0"] + p["A"] * dyn.fitness_cooperator(xs, f.benefit, 2, p["c"]), "C0-", lw=1)
+    ax[j].plot(1 - xs, p["w0"] + p["A"] * dyn.fitness_defector(xs, f.benefit, 2), "C1-", lw=1)
+    wc, wd = rg_logistic(rg_fits[pair].x, np.exp(np.linspace(np.log(1e-3), np.log(0.998), 40)))
+    ax[j].plot(np.exp(np.linspace(np.log(1e-3), np.log(0.998), 40)), wc, "C0:", lw=1)
+    ax[j].plot(np.exp(np.linspace(np.log(1e-3), np.log(0.998), 40)), wd, "C1:", lw=1)
+    ax[j].set_xscale("log"); ax[j].set_title(f"pair {pair}: solid NLPGG power n = 2, dotted their model", fontsize=9)
+    ax[j].set_xlabel("initial cheater proportion")
+ax[0].set_ylabel("log fold growth over 24 h"); ax[0].legend(frameon=False); plt.tight_layout()""",
+"""md:The panels show where the frequency dependence comes from. In pair A the producers grow about as much whatever the mixture; it is the cheaters whose growth collapses when they are common. In the nonlinear game that is what a saturating benefit with a large private share does: a producer gets most of what it needs from its own pyoverdine, a cheater only from producers nearby. In pairs B and C both types grow less when cheaters are common, and the gap between them changes less.
+
+### Growth of mixtures peaks above the stable mixture
+
+With a constant cost the theory predicts that the mixture that grows best has more producers than the stable mixture (`theory.growth_peak_check`). Pair A's final density is highest at 1.5% to 15% cheaters (the fit puts the peak at 10%), while v = 1 between 66% and 99.7% cheaters, as predicted.""",
+"""f = type_fits["A", 2, "power"]
+chk = th.growth_peak_check(f.benefit, 2, f.params["c"])
+print("fitted (pair A, power, n = 2): growth peak at cheater freq %.2f, stable mixture at cheater freq %s"
+      % (1 - chk["x_peak"], [round(1 - s, 2) for s in chk["stable_mixtures"]]))
+print("observed mean density by treatment:")
+print(np.exp(means["A"].set_index("p").ln_G).map("{:.2g}".format).to_string())""",
+"""md:## Shorter growth (Fig. 4)
+
+The paper's second test repeated pair A with 6 h and 24 h competitions: frequency dependence was weaker at 6 h. Any account in which selection acts in proportion to the growth that takes place predicts this, including the nonlinear game (A shrinks with the assay), so it does not discriminate between the mechanisms.
+
+The repeat is informative in another way: at 100:1 the 24 h cultures in Fig. 4 have v ≈ 1, not v ≈ 0.3 as in Fig. 3A. Whether pair A's producers actually win when rare is therefore not reproducible across the two experiments, and the stable mixture inferred from Fig. 3A should be read with that in mind. The decline of ln v across frequencies is reproduced, and it is again larger than the growth mechanism allows.""",
+"""rows = []
+for h in (24, 6):
+    a, b = f4a[f4a.hours == h], f4b[f4b.hours == h]
+    T = treatment_means(a, b)
+    T["ln_v_growth_pred"] = T.ln_v.iloc[0] * T.w_coop / T.w_coop.iloc[0]
+    rows.append(T.assign(hours=h))
+pd.concat(rows)[["hours", "p", "ln_v", "ln_v_growth_pred", "ln_G", "w_coop", "w_cheat"]].round(2)""",
+"""md:`ln_v_growth_pred` is the growth mechanism's prediction, scaled to match the 1:1000 treatment: it falls too little at 24 h, and at 6 h, when the cultures had grown about ten-fold and equally at every frequency, it predicts no frequency dependence. The 6 h data are too noisy to say more.
+
+## Conclusions
+
+* **Does a saturating benefit with no population structure explain the data?** Yes, as well as or better than the paper's explanation. For pair A a nonlinear public goods game in random pairs fits ln v far better than the paper's growth mechanism (ΔAIC ≈ 23), and the type-specific fit is 11 to 13 AIC units better than a linear benefit and than their logistic growth model. Pair C is similar but less decisive. Pair B shows no frequency dependence beyond its 1:1000 treatment. Only the paper's descriptive power law in log cheater proportion fits ln v better, and that advantage comes from the 1:1000 treatment.
+* **The paper's own mechanism is quantitatively too weak.** Cooperation-dependent growth predicts ln v ∝ producer generations, which change by 10% to 40% across frequencies, whereas ln v falls by 70% or more and, for pair A, changes sign, which that mechanism cannot do.
+* **"No structure" needs care.** In the paper's language the nonlinear game in groups of size n is a population with relatedness r = 1/n: a cell's own contribution is part of its own environment. So the reanalysis does not say that the shaken cultures lacked all local interaction. It says that the data look like their mechanism (1) or, equivalently, a saturating benefit with a large private share, and not like mechanism (2), which is the one they concluded they had demonstrated.
+* **Identifiable from relative fitness alone:** the equilibria and their stability, the sign of the benefit's curvature, and the product of assay length and curvature. **Not identifiable:** the cost (exactly confounded with a linear part of the benefit), the group size, and the degree of saturation. Adding final density identifies the cost and weakly the group size, but only up to the paired treatment means.
+* **Caveats.** The data are digitised from raster figures and some replicates are hidden; the fitness and density points cannot be paired within treatments; the 1:1000 treatment rests on very few cheater colonies; and pair A's v < 1 at 100:1 was not repeated in the Fig. 4 experiment. Strain A's cheater is a methionine auxotroph made by UV mutagenesis, so part of its cost may be pleiotropic; that affects c, not the frequency dependence.""",
+])
+nbf.write(nb8, OUT / "08_rossgillespie2007_reanalysis.ipynb")
+print("written 08 to", OUT)

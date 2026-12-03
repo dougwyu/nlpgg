@@ -121,6 +121,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorial 6 is Python 
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
+| `tutorials/08_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); a saturating benefit vs the paper's cooperation-dependent growth and structure models; what relative fitness alone identifies |
 
 ## Applications: LLM agents
 
@@ -243,6 +244,14 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   founding groups, and it is predicted in shape from the group-level data. Making
   nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
   explains why selection reversed.
+* **Ross-Gillespie et al. 2007** (notebook 8, Python only). The paper shook its cultures to
+  exclude population structure and attributed the frequency dependence to
+  cooperation-dependent growth. That mechanism predicts ln v proportional to producer
+  generations, which change by 10 to 40% across frequencies, while ln v falls by 70% or
+  more and, for strain pair A, changes sign. A saturating benefit in random pairs fits
+  pair A far better (ΔAIC ≈ 23 on relative fitness); pair B shows no detectable frequency
+  dependence. Relative fitness alone identifies the equilibria and the sign of the
+  benefit's curvature, but not the cost or the group size.
 
 ## Data
 

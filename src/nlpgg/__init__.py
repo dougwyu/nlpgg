@@ -8,5 +8,6 @@ from .dynamics import (benefit_gradient, critical_cost, equilibria, gradient,
                        mean_fitness, phase_table, stable_interior_equilibria)
 from .fit import (compare_models, conclusion_map, fit_benefit_curve, fit_mean_fitness,
                   fit_type_fitness, profile_group_size)
+from .fit import fit_relative_fitness, relative_fitness_curve, type_fitness_from_competition
 
 __version__ = "0.1.0"
