@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 87 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 95 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | tests against values from the Python version (49 checks); `R CMD check` passes cleanly |
 | **Mathematica** | [`mathematica/`](mathematica/README.md) | `mathematica/*.nb` (tutorials 1–5) | tested in Mathematica 15.0.1: all five notebooks run without error messages, and the Gore fits agree with Python and R |
 
@@ -103,6 +103,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `nlpgg.fit` | fitting to four kinds of data (mixture growth, type-specific fitness, relative fitness, benefit curve), AIC comparison with the linear null model, group-size profiles, (n, c) conclusion maps |
 | `nlpgg.wellmixed` | Károlyi & Scheuring: pairwise-comparison agent-based model, variable group size, density dependence |
 | `nlpgg.founders` | groups founded by a Poisson number of individuals (Simpson's paradox) |
+| `nlpgg.frequency` | fitting changes in producer frequency from competition experiments (one cost per condition, optional positive assortment), and rest points read straight off such data (Python only for now) |
 | `nlpgg.theory` | exact results as checks on data (Python only for now): the five outcomes of an S-shaped benefit, the slope rule and the growth-peak prediction, parameter sets that fit mixture growth equally well, bounds on the cost from yield and from a stable mixture, largest group size, AICc, multi-start and bootstrap helpers |
 | `nlpgg.llm_agents` | one-shot public goods games played by LLM agents: payoffs, equilibrium predictions, per-condition summaries and tests for the trial data (Python only) |
 | `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
@@ -112,8 +113,8 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`), R (`r/tutorials/NN_*.Rmd`) and
-Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 and 7 are Python only
-(the R and Mathematica ports of tutorial 7 are still to do).
+Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6, 7 and 8 are Python only
+(the R and Mathematica ports of tutorials 7 and 8 are still to do).
 
 | notebook | content |
 |---|---|
@@ -123,7 +124,8 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 and 7 are
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
-| `tutorials/07_maclean2010_reanalysis.ipynb` | **Python only for now** (R and Mathematica ports to do). MacLean et al. (2010): yield and relative fitness of yeast invertase mixtures; linear null, what is identifiable, and two exact cost bounds that rule out every non-decreasing benefit |
+| `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving towards each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified; at a realistic group size, positive assortment is needed. Python only |
+| `tutorials/08_maclean2010_reanalysis.ipynb` | **Python only for now** (R and Mathematica ports to do). MacLean et al. (2010): yield and relative fitness of yeast invertase mixtures; linear null, what is identifiable, and two exact cost bounds that rule out every non-decreasing benefit |
 
 ## Applications: LLM agents
 
@@ -241,7 +243,7 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
 * **Károlyi & Scheuring** (notebook 4). A population with no groups at all reproduces the
   replicator equilibria. The effect of variable group size, previously found by
   simulation only, follows directly from the replicator equation.
-* **MacLean et al. 2010** (notebook 7). The workflow of notebook 3 applied to a second
+* **MacLean et al. 2010** (notebook 8). The workflow of notebook 3 applied to a second
   experiment on the same yeast system, with yield and relative fitness of mixtures on agar.
   The linear null is rejected (yield is curved at every sucrose level on agar; relative
   fitness of producers crosses 1), and the stable mixture is identified (about 0.37 well

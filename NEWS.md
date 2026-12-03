@@ -13,7 +13,7 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
   liquid, Text S1). Figs. 1 and 2 are raster images and were read from the pixels; the SI
   figures are vector-extracted. `dev/extract_maclean2010.py` rebuilds all three. Copied to
   `r/inst/extdata/`.
-* **New tutorial 7** (`tutorials/07_maclean2010_reanalysis.ipynb`, Python only; R and
+* **New tutorial 8** (`tutorials/08_maclean2010_reanalysis.ipynb`, Python only; R and
   Mathematica ports to do): the workflow of tutorial 3 (Gore et al. 2009) applied to a
   second dataset from the same yeast system. The linear null is rejected and the stable
   mixture (about 0.37 well mixed, 0.46 structured) is identified; group size and cost are
@@ -113,6 +113,48 @@ remains the reference version, with R alongside it. The files are in the git his
 * **New tutorial** `tutorials/06_llm_agents.ipynb` (Python only).
 * 15 new tests (59 in total), including a check that `reproduce_paper.py` matches the outputs of the original
   analysis scripts and that `nlpgg` gives the same equilibria as the paper's own solver.
+
+### Draft: IGF-II reanalysis (Archetti, Ferraro & Christofori 2015)
+
+* **New data** `data/archetti2015/fig3c_frequency_change.csv` (and Marco Archetti's `Fig3c.xlsx`):
+  the percentage of **non-producers** at the start and after 5 days of competition, from 11 starting
+  mixtures at 1–10% serum, 4 replicates. The values were first sent labelled as % producers; they
+  matched the published figure only as 100% minus the value, and Marco then confirmed (PR #6) that
+  they count non-producers. Columns `serum_percent`, `initial_percent_nonproducers`,
+  `final_percent_nonproducers`.
+* **New module** `nlpgg.frequency` (Python only for now): `fit_frequency_change` fits a shared benefit
+  function and one cost per condition to changes in producer frequency; `rest_points_from_frequencies`
+  reads rest points straight off the data. Tests recover the equilibria of simulated competitions.
+  Frequencies of 0 or 100% (or beyond) raise a clear error unless `clip=` is given. Optional positive
+  assortment: `rho=` (fixed, or `None` to estimate it) makes group compositions beta-binomial with
+  relatedness rho (`assorted_gradient`); `kappa_max=` and `A_max=` set the limits on the costs and the
+  benefit scale. Tests check the limits rho = 0 and a linear benefit (Hamilton's rule), a Monte Carlo
+  simulation, and recovery of equilibria under assortment.
+* **New tutorial 07** (draft). Read straight off the data: a stable mixture at every serum level up to
+  7%, falling from about 94% producers at 1% serum to 29% at 7%, and from 4% serum an unstable
+  threshold that rises from 12% to 25%, until both vanish at 8%: the pattern of the paper's Fig. 3A–B.
+  Frequency-independent selection (linear benefit) is rejected by about 270 AICc units; a single
+  sigmoid halves the residual sum of squares and reproduces the rest points at 3–6% serum. It misses
+  the stable mixture at 1–2% serum, because from 97.7% producers selection is about −0.5 at every serum
+  level, which no serum-dependent cost can produce. The rest points are the same for any group size
+  from 3 to 30, but the group size, the costs and the steepness of the benefit are not identified. At
+  realistic group sizes (n = 10 to 100) only a nearly linear benefit fits, with an enormous benefit
+  scale almost exactly cancelled by the cost; a clearly S-shaped benefit (s = 4) is worse by 16 to 37
+  AICc units. A new section on positive assortment: with benefit and costs of plausible size, random
+  groups of 30 fail (worse than linear), but with relatedness of about 0.45 to 0.55 and a steep sigmoid
+  they fit nearly as well as n = 3; with assortment switched off, producers lose at every serum level.
+  So if the group is large, assortment keeps the producers and the curved benefit makes them coexist;
+  if it is small, the curved benefit does both. The data alone cannot tell which. The
+  paper's illustrative sigmoid (h = 0.2, s = 10, n = 30) fits worse than no frequency dependence. A
+  bootstrap over whole replicate experiments replaces the residual bootstrap. The caveats include
+  Marco's notes that the cell lines are not isogenic and that the cells grew as spatially structured
+  monolayers. Only the 1.7% producer mixture is left out of the fits (its log-odds are dominated by
+  measurement error).
+* An earlier version of this draft read the values as % producers with column 1 = 10% serum, which
+  gave the mirror image of the paper's result.
+* `dev/make_notebooks.py` takes optional notebook prefixes (`python dev/make_notebooks.py tutorials 07`)
+  so one notebook can be regenerated without overwriting the executed copies of the others. Fixed a
+  missing bracket that stopped the script from running.
 
 ### Code review by Marco Archetti: fixes and a theory module
 

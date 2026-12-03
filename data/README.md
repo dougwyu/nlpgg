@@ -13,6 +13,7 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig2a_subpopulations.csv` | Chuang, Rivoire & Leibler 2009 *Science* 323:272, Fig. 2A | 21 trials × 13 mixtures: initial producer fraction, normalised growth, final producer fraction |
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
+| `archetti2015/fig3c_frequency_change.csv` | Archetti, Ferraro & Christofori 2015 *PNAS* (doi:10.1073/pnas.1414653112), Fig. 3C; raw values from M. Archetti (not extracted from the PDF) | % non-producers (−/−) at the start and after 5 days, from 11 starting mixtures at 1–10% serum (`serum_percent`), 4 replicates (`initial_percent_nonproducers`, `final_percent_nonproducers`); producer frequency is 100% minus these. Marco's spreadsheet is alongside as `Fig3c.xlsx` |
 | `maclean2010_fig1_titre.csv` | MacLean, Fuentes-Hernandez, Greig, Hurst & Gudelj 2010 *PLoS Biol* 8:e1000486, Fig. 1 | yield of SUC2/suc2 mixtures on 2% sucrose agar: log10(titre) / max log10(titre) at 6 producer frequencies, ± s.e.m. (9 replicates). Raster figure: read from the error-bar caps (precision about 0.0002) |
 | `maclean2010_fig2_relative_fitness.csv` | same, Fig. 2 | relative fitness of producers (ratio of doublings) at 4 producer frequencies, `mixed` and `structured` treatments, ± s.e.m. (3 replicates). Raster figure (precision about 0.001); the two marker shapes are ambiguous for 3 of the 8 points, and the assignment reproduces the equilibria the authors report |
 | `maclean2010_si_titre.csv` | same, Text S1 Supplementary Figs. 3a, 3b, 4 | log10(titre) against producer frequency at 0.01% and 0.1% sucrose on agar and at 2% in shaken liquid; error bars as plotted (type not stated). Vector-extracted |
@@ -36,7 +37,6 @@ The MacLean et al. files are rebuilt by `python dev/extract_maclean2010.py MAIN.
 ## Candidate datasets
 
 Already held by the authors
-- Archetti, Ferraro & Christofori 2015 PNAS (IGF-II, pancreatic cancer cells): raw mixture growth data (MA)
 - MacNulty et al. 2011 Behav Ecol (wolves hunting elk): benefit vs number of hunters (used in manuscript Fig. 3B)
 
 Microbes (digitise from figures unless data are deposited)
