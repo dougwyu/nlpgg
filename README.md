@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 168 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 185 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | tests against values from the Python version (49 checks); `R CMD check` passes cleanly |
 | **Mathematica** | [`mathematica/`](mathematica/README.md) | `mathematica/*.nb` (tutorials 1–5) | tested in Mathematica 15.0.1: all five notebooks run without error messages, and the Gore fits agree with Python and R |
 
@@ -130,6 +130,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 10 are
 | `tutorials/08_maclean2010_reanalysis.ipynb` | **Python only for now** (R and Mathematica ports to do). MacLean et al. (2010): yield and relative fitness of yeast invertase mixtures; linear null, what is identifiable, and two exact cost bounds that rule out every non-decreasing benefit |
 | `tutorials/09_smith2010_reanalysis.ipynb` | **Python only.** Smith et al. (2010), *Myxococcus* cooperators and cheaters: log-scale fits of type-specific fitness with shared or genotype-specific benefit; conclusions checked against their generalised Hamilton's rule; random groups vs island model at the same relatedness |
 | `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
+| `tutorials/12_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
 
 ## Applications: LLM agents
 
@@ -279,6 +280,13 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   fit needs about one unrecorded individual per audience. Audience size alone does not
   separate the volunteer's dilemma from a linear benefit with variable costs; the drop in
   calling after a call has been heard does.
+* **Ross-Gillespie et al. 2007** (notebook 12, Python only). *Pseudomonas* pyoverdine
+  cheaters, with relative fitness from competition assays as the data. A saturating benefit
+  in a well-mixed population reproduces the fall in cheater fitness with cheater frequency:
+  much better than the linear null for strain pair A (ΔAIC ≈ 23), less decisively for C,
+  and not needed for B. Relative fitness alone identifies the equilibria and the sign of
+  the benefit's curvature, but not the cost or the group size. The paper's
+  cooperation-dependent growth mechanism fits about as well as the linear null.
 
 ## Data
 
@@ -287,8 +295,7 @@ PDFs (exact plotted coordinates, calibrated against axis ticks), not digitised b
 each CSV has a `source` column. `data/README.md` lists the files, the CSV templates for
 your own data, and candidate datasets still to add. The extractor is `dev/vecfig.py`.
 
-Published papers being considered for reanalysis next (Ross-Gillespie et al. 2007,
-Smith et al. 2010, Mielke et al. 2019, Kennedy et al. 2021, Sanchez & Gore 2013), with notes on data
+Published papers being considered for reanalysis next (Smith et al. 2010, Mielke et al. 2019, Kennedy et al. 2021, Sanchez & Gore 2013), with notes on data
 availability and open decisions, are tracked in [TODO.md](TODO.md). Recent changes are in [NEWS.md](NEWS.md).
 
 ## Contributing
