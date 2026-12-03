@@ -1223,10 +1223,10 @@ for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
     nbf.write(book, OUT / name)
 print("written to", OUT)
 
-# ---------------------------------------------------------------- 08
+# ---------------------------------------------------------------- 12
 # Kept as its own block with its own write call, after the loop above, so that it
 # merges cleanly with other tutorials added in parallel.
-SETUP8 = SETUP + """
+SETUP12 = SETUP + """
 import warnings
 import pandas as pd
 from scipy.integrate import solve_ivp
@@ -1236,8 +1236,8 @@ pd.set_option("display.width", 200)
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 aic = lambda rss, m, k: m * np.log(rss / m) + 2 * k"""
 
-nb8 = nb([
-"""md:# 8. Ross-Gillespie et al. (2007): frequency-dependent cheating in *Pseudomonas*
+nb12 = nb([
+"""md:# 12. Ross-Gillespie et al. (2007): frequency-dependent cheating in *Pseudomonas*
 
 Ross-Gillespie, Gardner, West & Griffin (2007) *Am Nat* 170:331 (doi:10.1086/519860). **Python only**; there is no R or Mathematica version of this tutorial yet.
 
@@ -1248,7 +1248,7 @@ This tutorial runs the system through the same workflow as tutorials 2, 3 and 5:
 **The paper's interpretation.** Their models give two routes to frequency dependence under strong selection: (1) *population structure*, where a cell's social environment is enriched for its own genotype (relatedness r between 0 and 1, their Eq. 7 and Fig. 1); and (2) *cooperation-dependent growth*, where cultures with more producers grow for more generations, so cheaters have longer to exploit them (their Eqs. 10-16, Fig. 2). Both are presented as kin selection models with strong selection. They shook the cultures to remove (1) and concluded that the data support (2): the experiment was designed to exclude relatedness through population structure, not to demonstrate it. Because their models make predictions for the same quantities, the fitted NLPGG can be compared with them directly; that comparison is a by-product of applying the tool, made in the second half.
 
 **Steps.** (1) Data, and a check against the published regressions. (2) Linear null vs saturating benefit, fitted to relative fitness. (3) What relative fitness alone identifies. (4) Comparison with the paper's models. (5) Adding productivity: fitness of each type. (6) The shorter-growth experiment.""",
-SETUP8,
+SETUP12,
 """md:## The data
 
 Both figures are embedded JPEG images, so the plotted circles were located in the pixels (`dev/extract_rossgillespie2007.py`, using `dev/rasterdots.py`): a union of discs is fitted to each column of markers and the axes are calibrated on the tick marks. One pixel is about 1.7% in v. Markers hidden almost exactly behind another cannot be recovered, so some replicates are missing (the `source` column gives the count for each strain pair).
@@ -1533,5 +1533,5 @@ pd.concat(rows)[["hours", "p", "ln_v", "ln_v_growth_pred", "ln_G", "w_coop", "w_
 * **Structure and nonlinearity.** In the paper's language the game in random groups of size n has relatedness r = 1/n: a cell's own contribution is part of its own environment. The best fit (n = 2) is a saturating benefit with a large private share, which in their terms is their mechanism (1) rather than (2).
 * **Caveats.** The data are digitised from raster figures and some replicates are hidden; the fitness and density points cannot be paired within treatments; the 1:1000 treatment rests on very few cheater colonies; and pair A's v < 1 at 100:1 was not repeated in the Fig. 4 experiment. Strain A's cheater is a methionine auxotroph made by UV mutagenesis, so part of its cost may be pleiotropic; that affects c, not the frequency dependence.""",
 ])
-nbf.write(nb8, OUT / "08_rossgillespie2007_reanalysis.ipynb")
-print("written 08 to", OUT)
+nbf.write(nb12, OUT / "12_rossgillespie2007_reanalysis.ipynb")
+print("written 12 to", OUT)

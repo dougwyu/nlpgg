@@ -124,7 +124,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorial 6 is Python 
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
 | `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving towards each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified; at a realistic group size, positive assortment is needed. Python only |
-| `tutorials/08_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
+| `tutorials/12_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
 | `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
 
 ## Applications: LLM agents
@@ -248,7 +248,7 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   founding groups, and it is predicted in shape from the group-level data. Making
   nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
   explains why selection reversed.
-* **Ross-Gillespie et al. 2007** (notebook 8, Python only). *Pseudomonas* pyoverdine
+* **Ross-Gillespie et al. 2007** (notebook 12, Python only). *Pseudomonas* pyoverdine
   cheaters, with relative fitness from competition assays as the data. A saturating benefit
   in a well-mixed population reproduces the fall in cheater fitness with cheater frequency:
   much better than the linear null for strain pair A (ΔAIC ≈ 23), less decisively for C,

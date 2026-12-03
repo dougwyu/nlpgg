@@ -21,9 +21,9 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
   `from nlpgg import mielke2019`). Tests in `tests/test_mielke2019.py` check the closed
   forms against `nlpgg.dynamics`.
 
-### Ross-Gillespie et al. 2007 reanalysis (tutorial 08)
+### Ross-Gillespie et al. 2007 reanalysis (tutorial 12)
 
-* **New: tutorial 08** (`tutorials/08_rossgillespie2007_reanalysis.ipynb`, Python only):
+* **New: tutorial 12** (`tutorials/12_rossgillespie2007_reanalysis.ipynb`, Python only):
   *Pseudomonas* pyoverdine cheaters run through the usual workflow (data, linear null vs
   saturating benefit, what relative fitness alone identifies), with a comparison against
   the paper's growth and structure models.
