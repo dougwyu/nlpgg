@@ -14,6 +14,7 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
 | `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
+| `mielke2019/detections.csv`, `mielke2019/callers.csv` | Mielke, Crockford & Wittig 2019 *Anim Behav* 158:201; Mendeley Data doi:10.17632/2c62k4xgsb.1 (CC BY 4.0) | **raw data deposited by the authors, not digitised values** (only column names changed; built by `dev/mielke2019_tidy.py`). `detections.csv`: one row per individual per snake-model trial (314 rows, 15 trials): arrival and leaving times, saw the snake, called, number of calls, others present at arrival (`audience`), call heard in the previous 30 s, sex, age, rank, kin and grooming covariates. `callers.csv`: the 37 callers, with the audience when they called |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
 

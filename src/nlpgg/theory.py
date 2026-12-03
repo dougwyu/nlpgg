@@ -27,6 +27,8 @@ dynamics.
 * ``critical_group_size`` and the large-group rules ``n_max_logistic`` and
   ``n_max_threshold``: the largest group in which producers can persist, which grows
   as 1/c for a smooth benefit and as 1/c^2 for a step-like one.
+* ``volunteers_dilemma_equilibrium`` / ``volunteers_dilemma_cost``: the closed form
+  x* = 1 - c^(1/(n-1)) for the threshold benefit with k = 1, and its inverse.
 * ``aicc``, ``multistart`` and ``bootstrap_equilibria``: small-sample AIC, a
   multi-start wrapper for the Python fits (the R version already uses several starts)
   and a residual bootstrap for the predicted stable mixture.
@@ -312,6 +314,42 @@ def n_max_threshold(kappa: float, c: float) -> float:
     n_max ~ 1 / (2 pi c^2 kappa (1 - kappa))  (formal paper, Corollary 6).
     Grows as 1/c^2."""
     return float(1.0 / (2 * np.pi * c ** 2 * kappa * (1 - kappa)))
+
+
+# ----------------------------------------------------------------------------
+# volunteer's dilemma (threshold benefit with k = 1)
+# ----------------------------------------------------------------------------
+def volunteers_dilemma_equilibrium(n, c):
+    """Cooperator frequency at the stable rest point of the n-player volunteer's dilemma.
+
+    With the threshold benefit k = 1 (``make_benefit("threshold", k=1)``) only the
+    first cooperator matters, so the gradient of selection is
+    beta(x) = (1 - x)^(n-1) - c and the stable rest point is
+
+        x* = 1 - c^(1/(n-1)),   0 < c < 1,
+
+    which is also the probability of cooperating in the symmetric mixed Nash
+    equilibrium (Diekmann 1985; Archetti 2009).  Equivalently c = (1 - x*)^(n-1): the
+    cost equals the chance that none of the other n - 1 cooperates.
+
+    Vectorised over ``n`` and ``c``.  ``n`` may be non-integer (an effective group
+    size); ``n <= 1`` (alone) gives 1 for c < 1.  c <= 0 gives 1 and c >= 1 gives 0.
+    """
+    n = np.asarray(n, float)
+    c = np.asarray(c, float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        x = 1.0 - np.clip(c, 0.0, 1.0) ** (1.0 / np.maximum(n - 1.0, 1e-300))
+    x = np.where(n <= 1.0, 1.0, x)
+    x = np.where(c <= 0.0, 1.0, np.where(c >= 1.0, 0.0, x))
+    return x[()]
+
+
+def volunteers_dilemma_cost(n, x):
+    """Cost/benefit ratio c that makes ``x`` the volunteer's dilemma equilibrium in groups
+    of ``n``: c = (1 - x)^(n-1), the inverse of ``volunteers_dilemma_equilibrium``."""
+    n = np.asarray(n, float)
+    x = np.asarray(x, float)
+    return ((1.0 - x) ** (n - 1.0))[()]
 
 
 # ----------------------------------------------------------------------------
