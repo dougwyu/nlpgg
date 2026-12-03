@@ -14,12 +14,17 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
 | `archetti2015/fig3c_frequency_change.csv` | Archetti, Ferraro & Christofori 2015 *PNAS* (doi:10.1073/pnas.1414653112), Fig. 3C; raw values from M. Archetti (not extracted from the PDF) | % non-producers (−/−) at the start and after 5 days, from 11 starting mixtures at 1–10% serum (`serum_percent`), 4 replicates (`initial_percent_nonproducers`, `final_percent_nonproducers`); producer frequency is 100% minus these. Marco's spreadsheet is alongside as `Fig3c.xlsx` |
+| `maclean2010_fig1_titre.csv` | MacLean, Fuentes-Hernandez, Greig, Hurst & Gudelj 2010 *PLoS Biol* 8:e1000486, Fig. 1 | yield of SUC2/suc2 mixtures on 2% sucrose agar: log10(titre) / max log10(titre) at 6 producer frequencies, ± s.e.m. (9 replicates). Raster figure: read from the error-bar caps (precision about 0.0002) |
+| `maclean2010_fig2_relative_fitness.csv` | same, Fig. 2 | relative fitness of producers (ratio of doublings) at 4 producer frequencies, `mixed` and `structured` treatments, ± s.e.m. (3 replicates). Raster figure (precision about 0.001); the two marker shapes are ambiguous for 3 of the 8 points, and the assignment reproduces the equilibria the authors report |
+| `maclean2010_si_titre.csv` | same, Text S1 Supplementary Figs. 3a, 3b, 4 | log10(titre) against producer frequency at 0.01% and 0.1% sucrose on agar and at 2% in shaken liquid; error bars as plotted (type not stated). Vector-extracted |
 | `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
 | `mielke2019/detections.csv`, `mielke2019/callers.csv` | Mielke, Crockford & Wittig 2019 *Anim Behav* 158:201; Mendeley Data doi:10.17632/2c62k4xgsb.1 (CC BY 4.0) | **raw data deposited by the authors, not digitised values** (only column names changed; built by `dev/mielke2019_tidy.py`). `detections.csv`: one row per individual per snake-model trial (314 rows, 15 trials): arrival and leaving times, saw the snake, called, number of calls, others present at arrival (`audience`), call heard in the previous 30 s, sex, age, rank, kin and grooming covariates. `callers.csv`: the 37 callers, with the audience when they called |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
 
 Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not extracted; the published α is used.
+
+The MacLean et al. files are rebuilt by `python dev/extract_maclean2010.py MAIN.pdf SI.pdf`, which records the pixel rows read from the two raster figures and extracts the vector ones.
 
 ## Templates (`templates/`)
 
@@ -37,7 +42,6 @@ Already held by the authors
 
 Microbes (digitise from figures unless data are deposited)
 - Ross-Gillespie et al. 2007 Am Nat: pyoverdine, relative fitness vs cooperator frequency
-- MacLean et al. 2010 PLoS Biol: yeast productivity vs cooperator frequency
 - Smith, Van Dyken & Zee 2010 Science: Myxococcus sporulation across mixing ratios
 - Sanchez & Gore 2013 PLoS Biol; Celiker & Gore 2012 Mol Syst Biol; Yurtsev et al. 2013 Mol Syst Biol: density and frequency trajectories
 - Becker et al. 2018 Sci Rep; Lindsay et al. 2016 eLife
