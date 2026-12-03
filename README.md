@@ -106,6 +106,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `nlpgg.theory` | exact results as checks on data (Python only for now): the five outcomes of an S-shaped benefit, the slope rule and the growth-peak prediction, parameter sets that fit mixture growth equally well, largest group size, AICc, multi-start and bootstrap helpers |
 | `nlpgg.llm_agents` | one-shot public goods games played by LLM agents: payoffs, equilibrium predictions, per-condition summaries and tests for the trial data (Python only) |
 | `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
+| `nlpgg.smith2010` | Smith et al. (2010) generalised Hamilton's rule: their regression, Taylor terms and moments; island-model and random-group selection gradients for any pair of cooperator and cheater fitness functions; log-scale public goods fits with shared or genotype-specific benefit (Python only) |
 | `nlpgg.plotting` | figures in the style of manuscript Figs. 2 and 3 |
 
 ## Tutorials
@@ -121,6 +122,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorial 6 is Python 
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
+| `tutorials/09_smith2010_reanalysis.ipynb` | **Python only.** Smith et al. (2010), *Myxococcus* cooperators and cheaters: log-scale fits of type-specific fitness with shared or genotype-specific benefit; conclusions checked against their generalised Hamilton's rule; random groups vs island model at the same relatedness |
 
 ## Applications: LLM agents
 
@@ -243,6 +245,16 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   founding groups, and it is predicted in shape from the group-level data. Making
   nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
   explains why selection reversed.
+* **Smith et al. 2010** (notebook 9). The same workflow on *Myxococcus* cooperators and
+  cheaters, checked against the authors' own generalised Hamilton's rule. Fitted on the
+  log scale, the benefit is strongly nonlinear with increasing returns (linear rejected
+  by about 100 AIC units), and the fit recovers their published conclusions: cooperators
+  favoured in the experimental population by 0.010 to 0.022 spores per cell (theirs 0.014), cheaters
+  excluded only above r1 ≈ 0.5 to 0.7 (theirs 0.6), and coexistence when well mixed. Because
+  both types were measured, the data also reject a shared benefit: cheaters convert the
+  cooperators' good into spores about 6 times as efficiently (their negative d). The level
+  of well-mixed coexistence (their ≥ 40%) is not identified, since no mixtures lie between
+  10% and 50% or 50% and 90%.
 
 ## Data
 

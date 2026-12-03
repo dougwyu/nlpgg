@@ -14,8 +14,13 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
 | `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
+| `smith2010_fig2a_sporulation.csv` | Smith, Van Dyken & Zee 2010 *Science* 328:1700, Fig. 2A | sporulation efficiency of the cooperator (GJV10) and cheater (GJV206.3), 48 replicates at cooperator frequencies 0, 0.01, 0.1, 0.5, 0.9, 0.99, 1; long format (`x`, `genotype`, `log10_sporulation`, `sporulation`). Overlapping markers are counted twice, giving the published n = 48 |
+| `smith2010_fig2c_groups.csv` | same, Fig. 2C | cooperator frequency of the 14 groups of the population used for their inclusive fitness calculation |
+| `smith2010_fig3a_inclusive_fitness.csv` | same, Fig. 3A | inclusive fitness effect on their 15 × 15 grid of first-order relatedness and global cooperator frequency (island model), as the colour bin of each cell (0.016 wide; sign exact) |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
+
+The Smith et al. (2010) files are made by `dev/extract_smith2010.py`; their SOM confirms that no raw data were deposited.
 
 Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not extracted; the published α is used.
 

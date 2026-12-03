@@ -601,3 +601,206 @@ for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("06_llm_agents.ipynb", nb6)]:
     nbf.write(book, OUT / name)
 print("written to", OUT)
+
+# ---------------------------------------------------------------- 09
+# Kept self-contained (its own write call) so that branches adding other tutorials
+# merge without touching the list above.
+nb9 = nb([
+"""md:# 9. *Myxococcus* cooperators and cheaters (Smith, Van Dyken & Zee 2010)
+
+**Python only**; there is no R or Mathematica version of this tutorial yet.
+
+This tutorial applies the same workflow as tutorials 2, 3 and 5 to another system, and checks the result against a published analysis of the same data.
+
+Smith et al. (2010, *Science* 328:1700) mixed a cooperator strain of *Myxococcus xanthus* (GJV10) with a cheater (GJV206.3) at cooperator frequencies G = 0, 1, 10, 50, 90, 99 and 100%, let each mixture form fruiting bodies, and counted each strain's spores. A strain's fitness is its sporulation efficiency (spores per cell plated), so **cooperator and cheater fitness are measured separately**, the best case for identifying a public goods game (tutorial 2).
+
+The authors analysed these data with their own generalisation of Hamilton's rule, which allows strongly non-additive fitness:
+
+r · b − c + m · d > 0,
+
+where **b** and **d** are the Taylor coefficients of cheater fitness and of the cooperator-minus-cheater difference, and **r** and **m** are moments of the distribution of G among groups. Their analysis is independent of ours, so it is a check: does the `nlpgg` workflow, run blind on the same data, recover what they found?
+
+Workflow:
+
+1. fit the benefit function to the type-specific fitness data, testing the linear (Hardin) null and the assumption that both types get the same benefit;
+2. draw conclusions about the dynamics from the fit;
+3. compare with their published results.
+
+Data, extracted from the vector graphics of the PDF by `dev/extract_smith2010.py`:
+
+* `data/smith2010_fig2a_sporulation.csv`: the 48 replicate sporulation efficiencies (Fig. 2A);
+* `data/smith2010_fig2c_groups.csv`: the 14 groups of the population used for their inclusive fitness calculation (Fig. 2C);
+* `data/smith2010_fig3a_inclusive_fitness.csv`: their 15 × 15 grid of the inclusive fitness effect in an island model (Fig. 3A), as colour bins.
+
+The model code is in `nlpgg.smith2010`.""",
+SETUP + "\nimport pandas as pd\nfrom nlpgg import fit as F, smith2010 as S",
+"""md:## 1. The data
+
+Sporulation efficiency spans seven orders of magnitude. The cheater gains far more than the cooperator from a cooperative group: alone it barely sporulates (10<sup>−6.7</sup>), but at G = 0.99 it beats the cooperator 50-fold.""",
+"""d = pd.read_csv("../data/smith2010_fig2a_sporulation.csv")
+d["coop"] = d.genotype == "cooperator"
+print(d.groupby(["genotype", "x"]).log10_sporulation.agg(["count", "mean", "std"]).round(2).unstack(0))
+COL = {"cooperator": "tab:blue", "cheater": "tab:red"}
+MK = {"cooperator": "o", "cheater": "D"}
+def plot_data(ax):
+    for g, s in d.groupby("genotype"):
+        ax.plot(s.x_plotted, s.log10_sporulation, MK[g], mfc="none", color=COL[g], label=g)
+    ax.set_xlabel("cooperator frequency G"); ax.set_ylabel("log10 sporulation efficiency")
+fig, ax = plt.subplots(figsize=(5, 3.8)); plot_data(ax); ax.legend(frameon=False);""",
+"""md:## 2. Fitting the benefit function
+
+The primer's model (Box 1) says that cooperators and cheaters in the same group get the **same** benefit b(G) from the public good, and cooperators pay a **constant** cost: w<sub>C</sub> = w<sub>0</sub> + A b(G) − c, w<sub>D</sub> = w<sub>0</sub> + A b(G). Each mixture is one large group (≈ 5 × 10<sup>7</sup> cells on a plate), so b is evaluated at the group's composition G.
+
+First, `fit_type_fitness` as in tutorial 2, with least squares on the raw scale. Here it fails: it is pulled entirely by the few values near 1 (cheaters at G = 0.99) and predicts negative fitness for many points.""",
+"""wc = np.where(d.coop, d.sporulation, np.nan)
+wd = np.where(~d.coop, d.sporulation, np.nan)
+n = 100
+for kind, fr, daic in F.compare_models(F.fit_type_fitness, d.x, wc, wd, n=n):
+    b = fr.benefit(np.arange(n + 1), n); P = dyn.binom_pmf(n - 1, d.x)
+    pred = np.where(d.coop, fr.params["w0"] + fr.params["A"] * (P @ b[1:] - fr.params["c"]),
+                    fr.params["w0"] + fr.params["A"] * (P @ b[:-1]))
+    print(f"{kind:9s} dAIC = {daic:4.1f}; negative predicted fitness for {(pred <= 0).sum()} of 48 points")""",
+"""md:When fitness spans orders of magnitude the error is multiplicative, so we fit on the log10 scale with `S.fit_type_fitness_log`. Because both types are measured, the data can also test the Box 1 assumption that they share the benefit. Three versions, from the most to the least restrictive:
+
+* `shared`: the Box 1 model;
+* `amplitude`: one benefit curve, but each type turns it into spores at its own rate A<sub>C</sub> or A<sub>D</sub>;
+* `separate`: each type has its own curve.
+
+Each is fitted with the linear (Hardin) null, a power and a logistic benefit, and ranked by AIC.""",
+"""fits = {(gt, kind): S.fit_type_fitness_log(d.x, wc, wd, kind=kind, genotype=gt)
+        for gt in ("shared", "amplitude", "separate") for kind in ("linear", "power", "logistic")}
+tab = pd.DataFrame([dict(model=f"{gt} {kind}", k=f.n_params, AIC=round(f.aic, 1), c=f"{f.c:.2g}")
+                    for (gt, kind), f in fits.items()])
+tab["dAIC"] = (tab.AIC - tab.AIC.min()).round(1)
+tab.sort_values("AIC")""",
+"""print(fits[("shared", "logistic")].summary()); print()
+print(fits[("amplitude", "logistic")].summary())
+fa = fits[("amplitude", "logistic")].params
+print(f"\\ncheaters convert the public good into spores {fa['A_D'] / fa['A_C']:.1f} times as efficiently as cooperators")""",
+"""md:What the fits say:
+
+* **The benefit is strongly nonlinear.** The linear null is worse than any nonlinear benefit by about 100 AIC units, whatever the genotype structure.
+* **Increasing returns.** The shared logistic has its inflection at h ≈ 0.79 with steepness s ≈ 16: little benefit until most of the group cooperates.
+* **A negative cost.** The cooperator's baseline is above the cheater's (c ≈ −3 × 10<sup>−6</sup>): a lone cooperator among cheaters does better than a cheater does.
+* **The two types do not share the benefit.** With a shared benefit and a negative cost, cooperators would be fitter than cheaters in every group; the data reject this by ΔAIC ≈ 20 to 40. Cheaters turn the cooperators' good into spores about 6 times as efficiently as cooperators do (`amplitude`), and separate curves fit better still. So cheaters win by benefiting **more** from cooperative groups, not by avoiding a cost.""",
+"""Gs = np.linspace(0, 1, 201)
+fig, ax = plt.subplots(1, 3, figsize=(13, 3.6), sharey=True)
+for a, key in zip(ax, [("shared", "logistic"), ("amplitude", "logistic"), ("separate", "power")]):
+    mod = fits[key]
+    plot_data(a)
+    a.plot(Gs, np.log10(mod.w_coop(Gs)), color=COL["cooperator"])
+    a.plot(Gs, np.log10(mod.w_def(Gs)), color=COL["cheater"])
+    a.set_title(" ".join(key) + (" (Box 1)" if key[0] == "shared" else ""), fontsize=10); a.set_ylim(-8, 1)
+ax[0].legend(frameon=False, loc="upper left")
+plt.tight_layout()""",
+"""md:In the left panel the two shared-benefit curves coincide above G ≈ 0.2, which is why that model misses the cheaters' advantage at high G.
+
+## 3. Conclusions from the fit
+
+For the dynamics we take the genotype-specific fits within 25 AIC units of the best. Mean fitness of cooperators minus that of cheaters, E<sub>C</sub>[w<sub>C</sub>(G)] − E<sub>D</sub>[w<sub>D</sub>(G)], decides whether cooperators increase; it depends on how G is distributed among groups. We ask three questions, using the population structures of the experiment and of Smith et al.'s Fig. 3A so that the answers can be compared with theirs:
+
+1. In the experimental population of Fig. 2C (14 groups, most of them nearly pure), are cooperators favoured?
+2. In an island model with first-order relatedness r1 (group compositions Beta-distributed; r1 = 0 is well mixed), how much relatedness stops cheaters invading a cooperator population?
+3. In a well-mixed population, where do the two types coexist?""",
+"""g2c = pd.read_csv("../data/smith2010_fig2c_groups.csv")
+f3 = pd.read_csv("../data/smith2010_fig3a_inclusive_fitness.csv")
+R1 = np.linspace(0, 1, 101)
+
+def conclusions(wC, wD):
+    ife = np.array([S.ife_island(wC, wD, p, r)[0] for r, p in zip(f3.r1, f3.p)])
+    return {"Fig. 2C population: cooperators favoured by": round(S.ife_groups(wC, wD, g2c.x, g2c.n_groups), 4),
+            "island model: cheaters cannot invade above r1 =": next(r for r in R1 if S.ife_island(wC, wD, 0.9999, r)[0] > 0),
+            "well mixed: stable coexistence at": [round(e.x, 2) for e in S.equilibria_island(wC, wD, 0.0) if e.stable and 0 < e.x < 1],
+            "Fig. 3A grid: sign as published in": f"{((ife >= 0) == (f3.cooperators_favoured == 1)).mean():.0%}",
+            "_ife": ife}
+
+use = [k for k, f in fits.items() if k[0] != "shared" and f.aic < tab.AIC.min() + 25]
+res = {" ".join(k): conclusions(fits[k].w_coop, fits[k].w_def) for k in use}
+pd.DataFrame({k: {q: v for q, v in r.items() if q != "_ife"} for k, r in res.items()})""",
+"""md:## 4. Check against the published analysis
+
+Smith et al. report (main text, Fig. 3A): cooperators favoured in the Fig. 2C population by 0.014 spores per cell (95% CI 0.004 to 0.021; observed 0.0135); cheaters invade only when r1 < 0.6; cooperators coexist with cheaters in a well-mixed population and remain "at least 40%" wherever cheaters can invade; and a cost c = −1.73 × 10<sup>−6</sup>.
+
+To compare like with like we also refit their own statistical model (from the SOM: an ANCOVA on log10 fitness with intercept, G, genotype g, g × G and G²) to the digitised points. It reproduces their F statistics and cost, so the digitised data carry the same information as their raw data. Their F statistics are sequential (R's `anova`), with terms in the order g, G, G², g × G.""",
+"""m = S.fit_ancova(d.x, d.coop, d.log10_sporulation)
+Fs = S.sequential_f(d.x, d.coop, d.log10_sporulation)
+print(f"their model refitted: AIC = {m.aic:.1f} (same log10 scale as the table in section 2)")
+pd.DataFrame({"refit": {**{f"F({k})": round(v, 2) for k, v in Fs.items()}, "c (x1e-6)": round(m.c * 1e6, 3)},
+              "published": {**{f"F({k})": v for k, v in S.F_PUBLISHED.items()}, "c (x1e-6)": S.C_PUBLISHED * 1e6}})""",
+"""res["Smith et al. model (refit)"] = conclusions(m.w_coop, m.w_def)
+published = {"Fig. 2C population: cooperators favoured by": "0.014 (CI 0.004-0.021)",
+             "island model: cheaters cannot invade above r1 =": "~0.6",
+             "well mixed: stable coexistence at": ">= 0.4",
+             "Fig. 3A grid: sign as published in": "100%"}
+cmp = pd.DataFrame({k: {q: v for q, v in r.items() if q != "_ife"} for k, r in res.items()})
+cmp["published"] = pd.Series(published)
+cmp""",
+"""fig, ax = plt.subplots(1, 3, figsize=(13, 3.6), sharey=True)
+panels = [("published", 2 * f3.cooperators_favoured.values - 1),
+          ("Smith et al. model (refit)", np.sign(res["Smith et al. model (refit)"]["_ife"])),
+          ("separate power", np.sign(res["separate power"]["_ife"]))]
+for a, (title, z) in zip(ax, panels):
+    zz = pd.DataFrame({"r1": f3.r1, "p": f3.p, "z": z}).pivot(index="p", columns="r1", values="z")
+    a.pcolormesh(zz.columns, zz.index, zz.values, cmap="coolwarm_r", vmin=-1.5, vmax=1.5, shading="nearest")
+    a.set_xlabel("first-order relatedness r1"); a.set_title(title + " (blue: cooperators favoured)", fontsize=9)
+ax[0].set_ylabel("global cooperator frequency p");""",
+"""md:The NLPGG fits recover the published conclusions that rest on the measured frequencies: cooperators are favoured in the experimental population by 0.010 to 0.022 spores per cell, inside their confidence interval or at its upper edge, cheaters are kept out only by strong relatedness (r1 ≈ 0.5 to 0.7 against their 0.6), and the map of Fig. 3A comes out 89 to 96% the same. Their own model, refitted from the figure, reproduces Fig. 3A exactly.
+
+The conclusion that does **not** carry over is the level of coexistence in a well-mixed population. Their model puts it at 0.43; three NLPGG fits put it between 0.15 and 0.52, and the separate logistic, as good a fit as theirs, has two stable states (0.17 and 0.75). The reason is in the design: no mixtures were made between G = 0.1 and 0.5 or between 0.5 and 0.9, and at G = 0.5 the two strains sporulate equally (10<sup>−3.05</sup> vs 10<sup>−3.07</sup>). In their model the G² term is shared by both genotypes, so the log fitness ratio is linear in G and the crossing has a closed form, G* = −b<sub>g</sub> / b<sub>gG</sub>. Its bootstrap interval measures only sampling error under that functional form:""",
+"""rng = np.random.default_rng(1)
+cells = [s for _, s in d.groupby(["genotype", "x"])]
+boot = []
+for _ in range(1000):
+    bs = pd.concat([s.sample(len(s), replace=True, random_state=rng.integers(1 << 31)) for s in cells])
+    mb = S.fit_ancova(bs.x, bs.coop, bs.log10_sporulation)
+    boot.append(-mb.coef["g"] / mb.coef["gG"])
+print(f"G* = {-m.coef['g'] / m.coef['gG']:.3f}, bootstrap 95% interval {np.percentile(boot, 2.5):.2f} to {np.percentile(boot, 97.5):.2f}")""",
+"""md:So the data establish coexistence when the population is well mixed; the claim that cooperators remain at least 40% depends on how the fitness curves are interpolated between the tested frequencies. A mixture at G = 0.3 and one at 0.7 would settle it.
+
+Their Taylor-series terms are one more check. `S.taylor` expands their fitted model as they did in Mathematica: the largest terms are of order 10 to 15, the same increasing-returns signal as the NLPGG's inflection at h ≈ 0.8, and r · b − c + m · d for the Fig. 2C population equals the exact mean fitness difference.""",
+"""t = S.taylor(m, 30)
+k = np.arange(1, 31)
+fig, ax = plt.subplots(figsize=(5, 3.2))
+ax.plot(k, t["b"], "D", color="tab:green", label="b (cheater)")
+ax.plot(k, t["d"], "o", color="tab:purple", label="d (cooperator − cheater)")
+ax.axhline(0, color="k", lw=0.5); ax.set_xlabel("Taylor coefficient order"); ax.set_ylabel("coefficient")
+ax.legend(frameon=False)
+mom = S.group_moments(g2c.x, g2c.n_groups, 30)
+print("largest |b| at order", k[np.argmax(abs(t["b"]))], "; largest |d| at order", k[np.argmax(abs(t["d"]))])
+print(f"r1 of the Fig. 2C population = {mom['r'][0]:.3f} (published ~{S.R1_PUBLISHED})")
+print(f"r.b - c + m.d (30 terms) = {S.generalised_rule(t, mom):.4f}; exact = {S.ife_groups(m.w_coop, m.w_def, g2c.x, g2c.n_groups):.4f}")""",
+"""md:## 5. Population structure: random groups and the island model
+
+The NLPGG and the generalised Hamilton's rule share the same fitness accounting, E<sub>C</sub>[w<sub>C</sub>(G)] − E<sub>D</sub>[w<sub>D</sub>(G)]. They differ in the population structure assumed.
+
+* **NLPGG:** groups of n form at random. A cooperator sees G = (1 + K)/n and a cheater G = K/n, with K ~ Bin(n − 1, p), so r1 = 1/n. `S.gradient_random_groups` takes any pair of fitness functions.
+* **Smith et al.:** an island model with Beta-distributed G, at any r1.
+
+At the same r1 the two structures differ only in the higher moments. Smith et al. argued that with steep nonadditivity those moments matter more than r1; the comparison tests this (using their fitted model; the NLPGG fits behave the same way).""",
+"""ns = np.arange(1, 31)
+rg = [[e.x for e in S.equilibria_random_groups(m.w_coop, m.w_def, int(k)) if e.stable] for k in ns]
+r1s = np.linspace(0, 0.9, 46)
+isl = [[e.x for e in S.equilibria_island(m.w_coop, m.w_def, r) if e.stable] for r in r1s]
+fig, ax = plt.subplots(figsize=(6, 3.8))
+for r, xs in zip(r1s, isl):
+    ax.plot([r] * len(xs), xs, "s", color="0.6", ms=4)
+for k, xs in zip(ns, rg):
+    ax.plot([1 / k] * len(xs), xs, "o", color="tab:orange", ms=5)
+ax.plot([], [], "s", color="0.6", label="island model (Smith et al.)")
+ax.plot([], [], "o", color="tab:orange", label="random groups of n, r1 = 1/n (NLPGG)")
+ax.set_xlabel("first-order relatedness r1"); ax.set_ylabel("stable cooperator frequency")
+ax.legend(frameon=False, fontsize=8)
+print(pd.DataFrame({"n": ns[:8], "r1": (1 / ns[:8]).round(3),
+                    "random groups": [[round(x, 2) for x in xs] for xs in rg[:8]],
+                    "island, same r1": [[round(e.x, 2) for e in S.equilibria_island(m.w_coop, m.w_def, 1 / k) if e.stable] for k in ns[:8]]}).to_string(index=False))""",
+"""md:The two structures agree when groups are large (small r1: coexistence near 0.4) and disagree sharply at intermediate relatedness. In random groups of n ≤ 4 (r1 ≥ 0.25) cheaters cannot invade at all, whereas the island model needs r1 > 0.6. The reason is the one Smith et al. gave: cheaters profit only in groups with more than about 70% cooperators. In a random group of 2, 3 or 4, a cheater never finds itself among enough cooperators, while the Beta distribution puts many cheaters into nearly all-cooperator groups even at moderate r1. So r1 alone does not predict the outcome; the NLPGG's group size n carries the higher moments implicitly.
+
+## Summary
+
+* **The workflow carries over.** Fitting type-specific fitness, testing the linear null and comparing benefit forms by AIC works on *Myxococcus* sporulation once the fit is made on the log scale.
+* **It recovers the published result.** Run independently of their analysis, the fit finds a strongly nonlinear, increasing-returns benefit (linear rejected by ≈ 100 AIC units), a small direct benefit to rare cooperators (c < 0), cooperators favoured in the experimental population by 0.010 to 0.022 spores per cell (theirs 0.014, CI 0.004 to 0.021), cheaters excluded only above r1 ≈ 0.5 to 0.7 (theirs 0.6), and coexistence in a well-mixed population.
+* **It also tests an assumption.** Because both types were measured, the data reject the Box 1 form in which both types share the benefit: cheaters convert the cooperators' good into spores several times more efficiently. This is the same finding as their large negative d, reached by a different route; the NLPGG needs a genotype-specific benefit to represent it.
+* **Identifiability.** Type-specific data identify both fitness functions at the tested frequencies, hence c, the sign of d and the shape of the benefit. Neither approach identifies the population structure (their r and m come from an assumed island model, ours from an assumed group size), and neither pins down the level of well-mixed coexistence, which depends on interpolation between G = 0.1, 0.5 and 0.9.""",
+])
+nbf.write(nb9, OUT / "09_smith2010_reanalysis.ipynb")
+print("written", OUT / "09_smith2010_reanalysis.ipynb")
