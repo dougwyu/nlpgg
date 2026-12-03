@@ -1020,6 +1020,229 @@ for s, v in out.items():
 7. **The midpoint approximation.** The fit equates the change in log-odds over 5 days with β at the midpoint of the path. Tests on simulated competitions recover the equilibria to within a few per cent.""",
 ])
 
+# ---------------------------------------------------------------- 08
+nb8 = nb([
+"""md:# 8. MacLean et al. (2010): the same workflow on a second yeast dataset
+
+Notebook 3 fitted the nonlinear public goods game to Gore et al.'s (2009) yeast data. This notebook applies the same workflow to a second experiment on the same system: MacLean, Fuentes-Hernandez, Greig, Hurst & Gudelj (2010, *PLoS Biol* 8:e1000486), with *Saccharomyces cerevisiae* that secrete invertase (SUC2, producers) and an isogenic knockout that does not (suc2, non-producers), growing on sucrose. **Python only** for now; R and Mathematica versions are still to do.
+
+The data are of the two kinds the package was built for:
+
+1. **yield** of mixtures (final titre after the sucrose is used up) against producer frequency, which estimates mean fitness (`fit_mean_fitness`); it peaks at an intermediate frequency (their Fig. 1);
+2. **relative fitness** of producers, the ratio W<sub>C</sub>/W<sub>D</sub> (`fit_relative_fitness`); it falls with producer frequency, so the two types coexist (their Fig. 2).
+
+The workflow, as in notebooks 2, 3 and 5:
+
+* **data**: extract the published figures (section 0);
+* **linear null vs nonlinear**: fit both kinds of data with the linear (N-person Prisoner's Dilemma) benefit and with nonlinear ones (sections 1 and 2);
+* **what is identifiable**: which of the stable mixture, the group size n and the cost c the data pin down (sections 1 and 2);
+* **consistency checks**: fit both datasets with one model, and apply exact bounds from `nlpgg.theory` (sections 3 and 4); then ask what benefit shape the data need (section 5);
+* **comparison** with notebook 3 (section 6).""",
+SETUP + """
+import pandas as pd
+from scipy.stats import chi2 as chi2dist
+from nlpgg import maclean2010 as M, theory as T
+import warnings; warnings.filterwarnings("ignore", category=RuntimeWarning)""",
+"""md:## 0. Data
+
+Five series, all extracted from the PDFs (`dev/extract_maclean2010.py`; details in `data/README.md`):
+
+* `maclean2010_fig1_titre.csv`: yield against initial producer frequency on 2% sucrose agar, log<sub>10</sub>(titre) divided by the largest log<sub>10</sub>(titre) in each set-up, mean ± s.e.m. of 9 replicates (Fig. 1, a raster image, so read from the pixels; precision about 0.0002);
+* `maclean2010_fig2_relative_fitness.csv`: relative fitness of producers (ratio of doublings, measured by qPCR) at 20 to 80% producers, for two treatments on 2% sucrose agar: *mixed* (every inoculum spot the same mixture; well mixed, high m) and *structured* (each spot pure SUC2 or pure suc2; poorly mixed, low m); mean ± s.e.m. of 3 replicates (Fig. 2, raster; precision about 0.001);
+* `maclean2010_si_titre.csv`: log<sub>10</sub>(titre) at 0.01% and 0.1% sucrose on agar and at 2% in shaken liquid (Supplementary Figs. 3a, 3b and 4 of Text S1, vector graphics; the type of error bar is not stated).""",
+"""d = M.load()
+f1, f2, si = d["fig1"], d["fig2"], d["si"]
+fig, ax = plt.subplots(1, 3, figsize=(13, 3.6))
+ax[0].errorbar(f1.x, f1.w_mean, f1.se, fmt="o-", capsize=3)
+ax[0].set_title("Fig. 1: yield, 2% sucrose agar"); ax[0].set_ylabel("log titre / max log titre")
+for trt, q in f2.groupby("treatment"):
+    ax[1].errorbar(q.x, q.rel_fitness, q.se, fmt="o-", capsize=3, label=trt)
+ax[1].axhline(1, color="grey", lw=0.8); ax[1].legend(frameon=False)
+ax[1].set_title("Fig. 2: relative fitness of producers"); ax[1].set_ylabel("producer / non-producer")
+for (suc, cul), q in si.groupby(["sucrose_pct", "culture"]):
+    ax[2].errorbar(q.x, q.log10_titre - q.log10_titre.mean(), q.se, fmt="o-", capsize=3,
+                   label=f"{suc:g}% sucrose, {cul}")
+ax[2].set_title("SI: yield (centred)"); ax[2].set_ylabel("log10 titre - mean"); ax[2].legend(frameon=False, fontsize=8)
+for a in ax: a.set_xlabel("initial producer frequency x")
+plt.tight_layout()""",
+"""md:## 1. Yield of mixtures: the linear null model
+
+Yield is fitted as mean fitness, w(x) = w<sub>0</sub> + A [Σ<sub>j</sub> p<sub>j,n</sub>(x) b(j) − c x] (`fit_mean_fitness`). Fitness here is doublings: log titre is the log of the inoculum plus the number of doublings, so log titre is affine in mean fitness (treating the log of the mean as the mean of the logs, which is close because the two types differ by less than 15%).
+
+With a **linear** benefit the mean fitness is a straight line in x, so any curvature rejects it. The table gives AIC (n = 10; the ranking hardly changes with n) and, because the data are means with error bars, the χ² of the linear fit against its 4 degrees of freedom. `min c` is the smallest cost that any non-decreasing benefit allows (section 4).""",
+"""def chi2_yield(f, x, y, se):
+    p = f.params
+    pred = p["w0"] + p["A"] * dyn.mean_fitness(x, f.benefit, f.n, p["c"])
+    return float((((y - pred) / se) ** 2).sum())
+
+sets = {"Fig. 1: 2% sucrose, agar": (f1.x, f1.w_mean, f1.se)}
+for (suc, cul), q in si.groupby(["sucrose_pct", "culture"]):
+    sets[f"SI: {suc:g}% sucrose, {cul}"] = (q.x, q.log10_titre, q.se)
+rows = []
+for name, (x, y, se) in sets.items():
+    x, y, se = (np.asarray(v, float) for v in (x, y, se))
+    fits = {k: T.multistart(nlpgg.fit_mean_fitness, x, y, n=10, kind=k) for k in ("linear", "power", "logistic")}
+    chi_lin = chi2_yield(fits["linear"], x, y, se)
+    rows.append({"data": name, **{f"AIC {k}": round(f.aic, 1) for k, f in fits.items()},
+                 "chi2 linear (4 df)": round(chi_lin, 1), "p linear": f"{chi2dist.sf(chi_lin, 4):.1g}",
+                 "min c": round(T.min_cost_from_yield(x, y), 2)})
+pd.DataFrame(rows)""",
+"""md:* On agar the linear null is rejected at all three sucrose levels: a hump at 2% (Fig. 1) and 0.1%, and a convex rise with no hump at 0.01% (as the authors predicted for low sucrose, where yeast use glucose efficiently).
+* In shaken liquid the yield does not change with producer frequency at all (χ² = 1 on 4 df): there is no signal for any model to explain, so no benefit shape can be inferred. (Its `min c` of 1 comes only from noise around a flat line.)
+
+So far this supports a nonlinear benefit. But the hump in Fig. 1 needs something else as well. A fit to yield alone wants a cost close to the whole benefit. With the cost fixed at smaller values the hump cannot be reproduced (χ² of 24 to 64 on about 3 df); when the cost is high enough to reproduce it (c = 0.9), producers either die out or persist at 5% or less, far below the 37 to 46% of Fig. 2.""",
+"""x1, y1, s1 = f1.x.to_numpy(), f1.w_mean.to_numpy(), f1.se.to_numpy()
+rows = []
+for n in (3, 10, 30):
+    for c in (0.05, 0.15, 0.3, 0.6, 0.9):
+        f = T.multistart(nlpgg.fit_mean_fitness, x1, y1, n=n, kind="logistic", c=c)
+        st = [round(e.x, 3) for e in f.equilibria() if e.stable and 0 < e.x < 1]
+        rows.append(dict(n=n, c=c, chi2=round(chi2_yield(f, x1, y1, s1), 1),
+                         stable_mixture=st or "none", outcome=T.CASES[T.classify_outcome(f.benefit, n, c)]))
+pd.DataFrame(rows)""",
+"""md:## 2. Relative fitness of producers
+
+If each type's fitness is w<sub>0</sub> + A W(x), relative fitness is
+
+r(x) = (k + W<sub>C</sub>(x)) / (k + W<sub>D</sub>(x)), &nbsp;&nbsp; k = w<sub>0</sub>/A,
+
+where k is the fitness of a pure non-producer population in units of the full benefit (`fit_relative_fitness`). r crosses 1 exactly where β(x) = W<sub>C</sub> − W<sub>D</sub> = 0, the interior rest point, whatever k is.
+
+With a **linear** benefit β = 1/n − c is constant, so r − 1 never changes sign: the linear null cannot produce the stable mixture in Fig. 2, and it is rejected for any n.""",
+"""def fit_rel(x, r, n, kind):
+    starts = ([dict(k=k) for k in (0.01, 0.3, 3)] if kind == "linear" else
+              [dict(k=k, h=h, s=s, c=c) for k in (0.01, 0.3, 3) for h in (0.1, 0.5)
+               for s in (3, 30) for c in (0.1, 0.5)])
+    return min((nlpgg.fit_relative_fitness(x, r, n, kind=kind, x0=st) for st in starts), key=lambda f: f.rss)
+
+rows = []
+for trt, q in f2.groupby("treatment"):
+    x, r = q.x.to_numpy(), q.rel_fitness.to_numpy()
+    for n in (2, 5, 10, 30):
+        lin, lgt = fit_rel(x, r, n, "linear"), fit_rel(x, r, n, "logistic")
+        st = [round(e.x, 3) for e in lgt.equilibria() if e.stable and 0 < e.x < 1]
+        rows.append(dict(treatment=trt, n=n, AIC_linear=round(lin.aic, 1), AIC_logistic=round(lgt.aic, 1),
+                         k=round(lgt.params["k"], 3), c=round(lgt.c, 3), stable_mixture=st))
+pd.DataFrame(rows)""",
+"""md:What Fig. 2 identifies:
+
+* **the stable mixture**: about 0.37 (mixed) and 0.44 to 0.46 (structured) at every n, close to the authors' own 0.38 and 0.46, because it is simply where the data cross 1;
+* **not n or c**: both move freely with n. With four points per treatment the logistic fits some of them exactly (AIC near −240), so its AIC says nothing there; the case against the linear null is the crossing of 1, not the AIC.
+
+The fitted k is the warning sign: it is 0 in half of the fits and at most 1.5 in the others. The reason is a bound that holds for every non-decreasing benefit: β ≥ −c, so
+
+r(x) ≥ 1 − c / (k + W<sub>D</sub>(x)),
+
+that is, producers can trail non-producers by no more than the cost. The paper measured both quantities that fix k and c independently. Pure producers grow 0.56 doublings per hour on sucrose agar, pure non-producers 0.46, so k = (1 − c)/(0.56/0.46 − 1) ≈ 4.6 (1 − c). In a glucose chemostat, where only the cost acts, non-producers were 4% fitter; if the cost is the same share of growth on sucrose, c ≈ 0.15 and k ≈ 3.9.""",
+"""c_m = M.cost_from_chemostat(); k_m = M.baseline_from_growth_rates(c_m)
+print(f"independent estimates: c = {c_m:.3f}, k = {k_m:.2f}")
+print(f"floor on relative fitness at any x, any n: {M.relative_fitness_floor(0.8, 2, c_m, k_m):.3f}")
+print("observed at x = 0.8:", dict(zip(f2[f2.x == 0.8].treatment, f2[f2.x == 0.8].rel_fitness)))
+rows = []
+for trt in ("mixed", "structured"):
+    for n in (2, 3, 5, 10, 30):
+        f = M.fit_joint(n, "logistic", trt, use_fig1=False, k_from_growth_rates=True)
+        rows.append(dict(treatment=trt, n=n, chi2=round(f.chi2, 1), c=round(f.c, 2), k=round(f.k, 2),
+                         cost_share_of_growth=round(f.c / f.k, 2)))
+pd.DataFrame(rows)""",
+"""md:With the baseline tied to the measured growth rates, Fig. 2 can only be fitted with groups of two (χ² of 1 to 2.5, against 20 to 48 at n = 3), and with a cost of 0.5 to 0.6 of the full benefit: 23 to 31% of the non-producers' growth, 6 to 8 times the 4% measured in the chemostat. At 80% producers, non-producers outgrow producers by 8% (structured) and 14% (mixed); a 4% cost allows at most about 4%.
+
+## 3. Both measurements at once
+
+Fit Fig. 1 and Fig. 2 together with one benefit, one cost and one k, weighting by the published standard errors (`maclean2010.fit_joint`). The minimised sum is then a χ² to compare with its degrees of freedom. `monotone` is *any* non-decreasing benefit with b(0) = 0 and b(n) = 1 (n − 1 free values), so for small n it is the most flexible benefit the primer's model allows.""",
+"""rows = []
+for trt in ("mixed", "structured"):
+    for kind, ns in [("monotone", (2, 3, 4, 5)), ("logistic", (10, 30)), ("power", (10, 30, 100))]:
+        for n in ns:
+            f = M.fit_joint(n, kind, trt)
+            st = [round(e.x, 3) for e in f.equilibria() if e.stable and 0 < e.x < 1]
+            rows.append(dict(treatment=trt, benefit=kind, n=n, chi2_fig1=round(f.chi2_fig1, 1),
+                             chi2_fig2=round(f.chi2_fig2, 1), dof=f.dof, p=f"{f.p_value:.1g}",
+                             stable_mixture=st))
+pd.DataFrame(rows)""",
+"""md:Every benefit tried fails (p < 10<sup>-9</sup>): any non-decreasing benefit for n = 2 to 5, and the logistic and power families for larger groups. For the non-decreasing benefits almost all of the misfit is in Fig. 1. Each dataset can be fitted on its own; they cannot be fitted together. The next section shows that this holds for every non-decreasing benefit at every group size.
+
+## 4. Why: two bounds that hold for any group size
+
+Two exact results (`nlpgg.theory`) need no fitting at all:
+
+* **Yield needs a large cost.** Mean fitness is B<sub>n</sub>[b](x) − c x, and the Bernstein polynomial of a non-decreasing b never decreases, so yield can fall by at most c per unit of x, while the pure populations differ by 1 − c. In Fig. 1 the drop D from 40% to 100% producers (0.045) is seven times the difference Δ between the pure populations (0.006), which needs c ≥ D / (D + 0.6 Δ) ≈ 0.92; the steepest pair of points (80% to 100%) needs c ≥ 0.94 (`min_cost_from_yield`).
+* **A stable mixture needs a small cost.** At a rest point x*, c = Σ p<sub>i,n−1</sub>(x*) Δb<sub>i</sub>, a weighted mean of binomial probabilities, so c ≤ max(x*, 1 − x*) for every n (`max_cost_at_rest_point`): at most 0.63 for x* = 0.37 and 0.54 for x* = 0.46.
+
+Resampling the Fig. 1 means within their standard errors shows how firm the first bound is:""",
+"""rng = np.random.default_rng(1)
+draws = np.array([T.min_cost_from_yield(f1.x, rng.normal(f1.w_mean, f1.se)) for _ in range(4000)])
+print(f"min c from Fig. 1: {T.min_cost_from_yield(f1.x, f1.w_mean):.2f} "
+      f"(resampled: median {np.median(draws):.2f}, 5th percentile {np.percentile(draws, 5):.2f})")
+for x_star in (0.37, 0.46):
+    print(f"stable mixture at {x_star}: c <= {T.max_cost_at_rest_point(x_star):.2f}; "
+          f"share of draws that need more: {np.mean(draws > T.max_cost_at_rest_point(x_star)):.4f}")
+plt.hist(draws, bins=60, color="grey")
+for x_star in (0.37, 0.46):
+    plt.axvline(T.max_cost_at_rest_point(x_star), color="C3", ls="--")
+plt.xlabel("smallest cost allowed by the Fig. 1 yields"); plt.ylabel("draws")
+plt.title("dashed: largest cost allowing a stable mixture at 0.37 or 0.46");""",
+"""md:The two bounds do not overlap. With a constant cost and a benefit that never decreases, a yield that falls this steeply when producers are common and a stable mixture near one half are incompatible, whatever the group size. (At 0.1% sucrose the same bound is only c ≥ 0.37; no relative fitness data exist there.)
+
+## 5. What does fit: a benefit that falls when producers dominate
+
+Drop the requirement that b increase (`kind="free"`: b(1), ..., b(n−1) free, with b(0) = 0 and b(n) = 1):""",
+"""rows, best = [], {}
+for trt in ("mixed", "structured"):
+    for n in (2, 3, 4):
+        f = M.fit_joint(n, "free", trt)
+        best[(trt, n)] = f
+        st = [round(e.x, 3) for e in f.equilibria() if e.stable and 0 < e.x < 1]
+        bv = f.benefit_values
+        rows.append(dict(treatment=trt, n=n, chi2=round(f.chi2, 1), dof=f.dof, p=round(f.p_value, 2),
+                         stable_mixture=st, b=np.round(bv, 2),
+                         loss_all_producer_groups=round((bv.max() - bv[-1]) / f.k, 2),
+                         cost_share_of_growth=round(f.c / f.k, 3)))
+pd.DataFrame(rows)""",
+"""fig, ax = plt.subplots(1, 2, figsize=(10, 3.8))
+xs = np.linspace(0, 1, 201)
+q = f2[f2.treatment == "mixed"]
+ax[0].errorbar(f1.x, f1.w_mean, f1.se, fmt="ko", capsize=3)
+ax[1].errorbar(q.x, q.rel_fitness, q.se, fmt="ko", capsize=3)
+for lab, f in [("any non-decreasing b, n = 3", M.fit_joint(3, "monotone", "mixed")),
+               ("free b, n = 3", best[("mixed", 3)])]:
+    p = f.params
+    ax[0].plot(xs, p["a"] + p["B"] * (p["k"] + dyn.mean_fitness(xs, f.benefit, f.n, p["c"])), label=lab)
+    ax[1].plot(xs[5:-5], nlpgg.relative_fitness(xs[5:-5], f.benefit, f.n, p["c"], p["k"]), label=lab)
+ax[0].set_ylabel("Fig. 1 yield"); ax[1].set_ylabel("Fig. 2 relative fitness (mixed)")
+ax[1].axhline(1, color="grey", lw=0.8)
+for a in ax: a.set_xlabel("producer frequency x"); a.legend(frameon=False, fontsize=8)
+plt.tight_layout()""",
+"""md:A benefit that peaks in mixed groups fits both datasets (p = 0.14 to 0.74). The individual values of b(i) are not identified (several sit at the bound of 10), but every fit agrees that groups made only of producers get much less benefit than the best mixed groups, a loss of 13 to 44% of the non-producers' baseline growth (`loss_all_producer_groups`). The stable mixture stays at 0.35 to 0.42 (mixed) and 0.46 to 0.48 (structured). And the cost these fits need is small: 4 to 7% of baseline growth in the mixed treatment, close to the 4% measured in the chemostat, and under 2% in the structured one (`cost_share_of_growth`).
+
+This is the authors' own explanation in public-goods language. A benefit that falls when producers are common is what their mechanism produces (glucose wasted when it is abundant, invertase made after the sucrose is gone); equivalently, the cost of producing rises with producer frequency. In their two-player notation it is S + T > 2R. It lies outside the family the primer treats (constant cost, non-decreasing benefit), and these are the first data in this repository to need it.
+
+One statement in the paper does not hold in general. Citing Gore et al.'s snowdrift model, they write that the games predicting polymorphism also predict the highest population fitness when cheats are absent. In the nonlinear game with a non-decreasing benefit, yield can peak at an intermediate mixture whenever the cost exceeds the slope of the benefit near full production (section 1 reproduces their Fig. 1 that way, with a high cost). What that game cannot do is combine a yield decline this steep with a stable mixture near 0.4 (section 4).
+
+## 6. Comparison with Gore et al. (2009)
+
+| | Gore et al. 2009 (notebook 3) | MacLean et al. 2010 (this notebook) |
+|---|---|---|
+| culture | shaken liquid | agar (and shaken liquid in the SI) |
+| measurement | equilibrium frequency vs cost | yield and relative fitness vs frequency |
+| linear benefit | rejected | rejected (yield on agar; relative fitness for any n) |
+| benefit shape | concave, non-decreasing, n ≈ 100 | must fall when producers dominate; n not identified |
+| measured cost vs cost acting in competition | competition needs about 1/7 of the measured histidine cost | 6 to 8 times the chemostat cost if the benefit never decreases; about the chemostat cost (well mixed) if it can fall |
+
+In shaken liquid MacLean et al. saw no effect of producer frequency on yield at all, whereas Gore et al. saw strong frequency dependence of growth in liquid; the conditions differ (sucrose concentration, strains, how growth was measured), so the two are not in direct conflict. In Gore et al. a cost measured in a separate assay did not carry over to the competition; here it carries over only once the benefit is allowed to fall.
+
+## Summary
+
+The workflow of notebook 3 carries over to this dataset unchanged, and gives:
+
+* **Linear null vs nonlinear.** The linear benefit is rejected by the yield data on agar (χ² from 20 to 200 on 4 df) and, for any group size, by the relative fitness data, which cross 1. As in Gore et al. (notebook 3), the public good is nonlinear.
+* **Identified.** The stable mixture, about 0.37 in well-mixed and 0.46 in structured cultures (the authors' own estimates are 0.38 and 0.46); and, from the yield decline, a cost close to the full benefit if the benefit never decreases.
+* **Not identified.** Group size n, the shape of the benefit within a family, and (from yield alone) the cost. Relative fitness measured at only four frequencies leaves n and c free, as mixture growth did in notebook 2.
+* **Consistency check.** No constant-cost game with a non-decreasing benefit explains yield and relative fitness together, at any n; two exact bounds show why without fitting. A benefit that falls when producers dominate fits both, with a cost close to the one measured in the chemostat. This agrees with the authors' mechanism.
+* **Shaken liquid.** Producer frequency had no detectable effect on yield, so no benefit shape can be inferred there.
+* **Caveats.** Figs. 1 and 2 are read from raster images; Fig. 1 pools two experimental designs and is normalised by the largest log titre; the structured treatment is not random group formation; and yield is treated as affine in log titre.""",
+])
+
 # ---------------------------------------------------------------- 10 (Python only)
 nb10 = nb([
 """md:# 10. Mielke et al. (2019): snake alarm calls as a volunteer's dilemma
@@ -1217,6 +1440,7 @@ for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("05_chuang_simpson_and_saturation.ipynb", nb5),
                    ("06_llm_agents.ipynb", nb6),
                    ("07_archetti2015_igf2.ipynb", nb7),
+                   ("08_maclean2010_reanalysis.ipynb", nb8),
                    ("10_mielke2019_reanalysis.ipynb", nb10)]:
     if ONLY and not any(name.startswith(k) for k in ONLY):
         continue
@@ -1243,7 +1467,7 @@ Ross-Gillespie, Gardner, West & Griffin (2007) *Am Nat* 170:331 (doi:10.1086/519
 
 *Pseudomonas aeruginosa* secretes pyoverdine, a siderophore that scavenges iron for any cell nearby. Non-producing mutants ("cheaters") were competed against producers at initial cheater:producer ratios from 1:1000 to 100:1, for three independent strain pairs (A, B, C), in shaken iron-limited medium. The relative fitness of cheaters, v (the change in their odds over 24 h), and the final density of the mixture both fell as cheaters became more common.
 
-This tutorial runs the system through the same workflow as tutorials 2, 3 and 5: get the data, fit a linear benefit (the null) and a saturating one, and ask what the data can identify. The new feature is that the data are **relative fitness** from competition assays rather than growth of mixtures, which needs one more fitting function, `nlpgg.fit_relative_fitness`.
+This tutorial runs the system through the same workflow as tutorials 2, 3 and 5: get the data, fit a linear benefit (the null) and a saturating one, and ask what the data can identify. The new feature is that the data are **relative fitness** from competition assays rather than growth of mixtures, which needs one more fitting function, `nlpgg.fit_log_relative_fitness`.
 
 **The paper's interpretation.** Their models give two routes to frequency dependence under strong selection: (1) *population structure*, where a cell's social environment is enriched for its own genotype (relatedness r between 0 and 1, their Eq. 7 and Fig. 1); and (2) *cooperation-dependent growth*, where cultures with more producers grow for more generations, so cheaters have longer to exploit them (their Eqs. 10-16, Fig. 2). Both are presented as kin selection models with strong selection. They shook the cultures to remove (1) and concluded that the data support (2): the experiment was designed to exclude relatedness through population structure, not to demonstrate it. Because their models make predictions for the same quantities, the fitted NLPGG can be compared with them directly; that comparison is a by-product of applying the tool, made in the second half.
 
@@ -1306,7 +1530,7 @@ In the model of `nlpgg.dynamics` the gradient of selection β(x) = W<sub>C</sub>
 
 ln v(x) = −A β(x) = A [c − Σ p<sub>i,n−1</sub>(x) (b(i+1) − b(i))],
 
-with A the length of the assay in units of the benefit. `nlpgg.fit_relative_fitness` fits this. Two consequences follow at once:
+with A the length of the assay in units of the benefit. `nlpgg.fit_log_relative_fitness` fits this. Two consequences follow at once:
 
 * **Linear benefit (the N-person Prisoner's Dilemma): ln v is constant.** This is Hamilton's frequency independence, the paper's Eq. 3.
 * **Saturating (concave) benefit: v falls as cheaters become common.** When producers are rare, a producer's own contribution is on the steep part of the curve, so it gains most from producing exactly where cheaters are common. v = 1 where β = 0, so a sign change in ln v marks a stable mixture.
@@ -1314,10 +1538,10 @@ with A the length of the assay in units of the benefit. `nlpgg.fit_relative_fitn
 No relatedness and no change in growth period is needed. The fits below use every replicate, with x = 1 − cheater proportion.""",
 """def models_rel(a, ns=(2, 3, 5, 10, 30)):
     x, y = 1 - a.cheater_frac.values, np.log(a.v.values)
-    out = [("linear (constant ln v)", F.fit_relative_fitness(x, y, n=2, kind="linear"))]
+    out = [("linear (constant ln v)", F.fit_log_relative_fitness(x, y, n=2, kind="linear"))]
     for n in ns:
         for kind in ("power", "logistic"):
-            out.append((f"{kind}, n = {n}", th.multistart(F.fit_relative_fitness, x, y, n=n, kind=kind)))
+            out.append((f"{kind}, n = {n}", th.multistart(F.fit_log_relative_fitness, x, y, n=n, kind=kind)))
     return out
 
 rel = {pair: models_rel(fa[fa.pair == pair]) for pair in "ABC"}
@@ -1344,18 +1568,18 @@ for j, pair in enumerate("ABC"):
     ax[j].errorbar(m.index, m["mean"], yerr=m["sem"], fmt="ks", ms=5, capsize=2)
     fits = dict(rel[pair])
     for name in ("linear (constant ln v)", "power, n = 2", "logistic, n = 3"):
-        ax[j].plot(1 - xs, F.relative_fitness_curve(fits[name], xs), label=name)
+        ax[j].plot(1 - xs, F.log_relative_fitness_curve(fits[name], xs), label=name)
     ax[j].set_xscale("log"); ax[j].axhline(0, color="grey", lw=0.8); ax[j].set_title(f"pair {pair}")
     ax[j].set_xlabel("initial cheater proportion"); ax[j].set_xlim(5e-4, 1.2)
 ax[0].set_ylabel("ln v"); ax[0].legend(frameon=False, fontsize=8); plt.tight_layout()""",
 """md:## What relative fitness can and cannot identify
 
-`theory.equivalent_relative_fits` returns a family of parameter sets that give *exactly* the same ln v at every x: add a linear term to the benefit, b → (b + λ i/n)/(1 + λ), and adjust c and A. Within the family β is only rescaled, so:
+`theory.equivalent_log_relative_fits` returns a family of parameter sets that give *exactly* the same ln v at every x: add a linear term to the benefit, b → (b + λ i/n)/(1 + λ), and adjust c and A. Within the family β is only rescaled, so:
 
 * **identified:** where v = 1 (the equilibria) and their stability; the sign of the benefit's curvature, because the slope of ln v against x is −A (n − 1) times a weighted average, with positive weights, of the second differences of b (so cheaters doing better when producers are common means a concave, saturating benefit); and the product of the duration A and that curvature;
 * **not identified:** the cost c (it trades exactly against a linear part of the benefit), A separately from the curvature, and the group size n (it trades against steepness).""",
 """f = dict(rel["A"])["power, n = 2"]
-fam = pd.DataFrame(th.equivalent_relative_fits(f, lams=[-0.3, 0, 0.5, 1, 3, 10]))
+fam = pd.DataFrame(th.equivalent_log_relative_fits(f, lams=[-0.3, 0, 0.5, 1, 3, 10]))
 fam[["lam", "A", "c", "max_abs_difference", "stable"]].round(4)""",
 """prof = tab[tab.model != "linear (constant ln v)"].assign(n=lambda d: d.model.str.extract(r"n = (\\d+)").astype(int),
                                                        kind=lambda d: d.model.str.split(",").str[0])

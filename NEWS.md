@@ -5,6 +5,27 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
 
 ## 2026-12-03
 
+### MacLean et al. (2010) reanalysis (Python only)
+
+* **New data**: `data/maclean2010_fig1_titre.csv` (yield of mixtures, Fig. 1),
+  `maclean2010_fig2_relative_fitness.csv` (relative fitness of producers, two treatments,
+  Fig. 2) and `maclean2010_si_titre.csv` (yield at 0.01% and 0.1% sucrose and in shaken
+  liquid, Text S1). Figs. 1 and 2 are raster images and were read from the pixels; the SI
+  figures are vector-extracted. `dev/extract_maclean2010.py` rebuilds all three. Copied to
+  `r/inst/extdata/`.
+* **New tutorial 8** (`tutorials/08_maclean2010_reanalysis.ipynb`, Python only; R and
+  Mathematica ports to do): the workflow of tutorial 3 (Gore et al. 2009) applied to a
+  second dataset from the same yeast system. The linear null is rejected and the stable
+  mixture (about 0.37 well mixed, 0.46 structured) is identified; group size and cost are
+  not. Fitting yield and relative fitness together needs a benefit that falls when
+  producers dominate, as the authors' mechanism implies.
+* **New**: `fit_relative_fitness()` and `relative_fitness()` in `nlpgg.fit`, for data
+  given as cooperator fitness divided by defector fitness, r = (k + W_C)/(k + W_D).
+* **New**: `theory.min_cost_from_yield()` and `theory.max_cost_at_rest_point()`, two bounds
+  on the cost that hold for any non-decreasing benefit and any group size.
+* **New module** `nlpgg.maclean2010`: data loader, the paper's independent measurements, and
+  a weighted joint fit with `monotone` (any non-decreasing) and `free` benefits.
+
 ### Mielke et al. (2019): snake alarm calls as a volunteer's dilemma
 
 * **New tutorial 10** (Python only), `tutorials/10_mielke2019_reanalysis.ipynb`: sooty
@@ -27,10 +48,10 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
   *Pseudomonas* pyoverdine cheaters run through the usual workflow (data, linear null vs
   saturating benefit, what relative fitness alone identifies), with a comparison against
   the paper's growth and structure models.
-* **New: `fit_relative_fitness()`** fits the log relative fitness of defectors from
-  competition assays, ln v = −A β(x); `relative_fitness_curve()` gives its predictions,
+* **New: `fit_log_relative_fitness()`** fits the log relative fitness of defectors from
+  competition assays, ln v = −A β(x); `log_relative_fitness_curve()` gives its predictions,
   `type_fitness_from_competition()` turns relative fitness plus final density into each
-  type's log fold growth for `fit_type_fitness()`, and `theory.equivalent_relative_fits()`
+  type's log fold growth for `fit_type_fitness()`, and `theory.equivalent_log_relative_fits()`
   returns the exact family of fits that relative fitness cannot tell apart (the equilibria
   are the same in all of them; the cost is not). Python only for now; R and Mathematica
   have not been updated.

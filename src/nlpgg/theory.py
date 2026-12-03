@@ -20,6 +20,12 @@ dynamics.
 * ``slope_rule`` / ``rest_points_from_growth_curve``: rest points are where the growth
   curve of mixtures has slope (n - 1) x (cost in the units of growth).  This needs no
   parametric benefit at all.
+* ``min_cost_from_yield`` and ``max_cost_at_rest_point``: two bounds on the cost that
+  hold for every non-decreasing benefit and every group size.  Mean fitness can fall
+  by at most c per unit of producer frequency, so a large drop in the yield of
+  mixtures needs a large cost; a stable mixture at x* needs c <= max(x*, 1 - x*).
+  Data that need both a steep drop and a stable mixture near 1/2 rule out every
+  non-decreasing benefit with a constant cost.
 * ``equivalent_fits``: mixture growth alone cannot separate the cost from a linear
   part of the benefit.  For a mean-fitness fit this returns the exact one-parameter
   family of (benefit, scale, cost) that reproduces the fitted growth curve to machine
@@ -275,8 +281,55 @@ def equivalent_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
     return out
 
 
-def equivalent_relative_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
-    """Parameter sets that reproduce a ``fit_relative_fitness`` result *exactly*.
+def min_cost_from_yield(x, w) -> float:
+    """Smallest cost c compatible with the yields ``w`` of mixtures at producer
+    fractions ``x``, for any non-decreasing benefit and any group size.
+
+    Yield is taken to be affine in mean fitness, w = a + A Wbar(x) with A > 0.
+    Since Wbar(x) = B_n[b](x) - c x and the Bernstein polynomial of a
+    non-decreasing b is non-decreasing, Wbar falls by at most c per unit of x,
+    while Wbar(1) - Wbar(0) = 1 - c.  So for x_a < x_b, with D = w(x_a) - w(x_b)
+    > 0 and Delta = w(1) - w(0) > 0,
+
+        D <= c (x_b - x_a) Delta / (1 - c),  i.e.  c >= D / (D + (x_b - x_a) Delta).
+
+    ``x`` must include 0 and 1.  Returns the largest bound over all pairs: 0 if
+    w never falls, 1 if it falls and w(1) <= w(0) (then c >= 1).
+    """
+    x = np.asarray(x, float)
+    w = np.asarray(w, float)
+    if not (np.isclose(x, 0).any() and np.isclose(x, 1).any()):
+        raise ValueError("x must include the pure populations, 0 and 1")
+    delta = w[np.isclose(x, 1)].mean() - w[np.isclose(x, 0)].mean()
+    best = 0.0
+    for i in range(x.size):
+        for j in range(x.size):
+            if x[i] < x[j] and w[i] > w[j]:
+                d = w[i] - w[j]
+                if delta <= 0:
+                    return 1.0
+                best = max(best, d / (d + (x[j] - x[i]) * delta))
+    return float(best)
+
+
+def max_cost_at_rest_point(x, n: int | None = None) -> float:
+    """Largest cost at which ``x`` can be an interior rest point, for any
+    non-decreasing benefit.
+
+    beta(x) = 0 needs c = sum_i p_{i,n-1}(x) (b(i+1) - b(i)), a weighted mean of
+    binomial probabilities with weights that are non-negative and sum to 1, so
+    c <= max_i p_{i,n-1}(x).  That maximum never increases with n (each binomial
+    probability is a mixture of two at n - 1), so over all group sizes the bound
+    is the n = 2 value, max(x, 1 - x).  Pass ``n`` for the bound at one group size.
+    """
+    x = float(x)
+    if n is None:
+        return max(x, 1 - x)
+    return float(dyn.binom_pmf(n - 1, np.array([x]))[0].max())
+
+
+def equivalent_log_relative_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
+    """Parameter sets that reproduce a ``fit_log_relative_fitness`` result *exactly*.
 
     For lam > -1 with b'(j) = (b(j) + lam j/n)/(1 + lam) still non-decreasing,
     c' = (c + lam/n)/(1 + lam) in [0, 1) and A' = A (1 + lam), the predicted
