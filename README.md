@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 65 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 82 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | tests against values from the Python version (49 checks); `R CMD check` passes cleanly |
 | **Mathematica** | [`mathematica/`](mathematica/README.md) | `mathematica/*.nb` (tutorials 1–5) | tested in Mathematica 15.0.1: all five notebooks run without error messages, and the Gore fits agree with Python and R |
 
