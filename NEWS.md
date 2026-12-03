@@ -42,6 +42,22 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
   `from nlpgg import mielke2019`). Tests in `tests/test_mielke2019.py` check the closed
   forms against `nlpgg.dynamics`.
 
+### Smith et al. (2010) reanalysis (tutorial 9, Python only)
+
+* **New:** `data/smith2010_*.csv` (Figs. 2A, 2C and 3A of Smith, Van Dyken & Zee 2010,
+  extracted from the PDF's vector graphics by `dev/extract_smith2010.py`; also in
+  `r/inst/extdata/`).
+* **New:** module `nlpgg.smith2010` (not imported by `nlpgg/__init__.py`; use
+  `from nlpgg import smith2010`): their ANCOVA and sequential F tests, the Taylor terms
+  b, c, d and the moments of their generalised Hamilton's rule, the island-model and
+  random-group selection gradients for any cooperator and cheater fitness functions, and
+  `fit_type_fitness_log`, a log-scale fit with a shared, amplitude-only or separate
+  benefit per genotype. Tests in `tests/test_smith2010.py`.
+* **New:** `tutorials/09_smith2010_reanalysis.ipynb`: the fitting workflow applied to
+  *Myxococcus* cooperators and cheaters, with the conclusions checked against the
+  authors' generalised Hamilton's rule (their model, refitted from the digitised figure,
+  reproduces their F statistics, cost, inclusive fitness effect and Fig. 3A).
+
 ### Ross-Gillespie et al. 2007 reanalysis (tutorial 12)
 
 * **New: tutorial 12** (`tutorials/12_rossgillespie2007_reanalysis.ipynb`, Python only):

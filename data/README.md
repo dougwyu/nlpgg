@@ -23,8 +23,13 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `rossgillespie2007_fig4a_relative_fitness.csv` | same, Fig. 4A | strain pair A, v after 6 h (open circles) or 24 h (filled); lower precision, open and filled markers overlap |
 | `rossgillespie2007_fig4b_productivity.csv` | same, Fig. 4B | strain pair A, final density after 6 h or 24 h |
 | `mielke2019/detections.csv`, `mielke2019/callers.csv` | Mielke, Crockford & Wittig 2019 *Anim Behav* 158:201; Mendeley Data doi:10.17632/2c62k4xgsb.1 (CC BY 4.0) | **raw data deposited by the authors, not digitised values** (only column names changed; built by `dev/mielke2019_tidy.py`). `detections.csv`: one row per individual per snake-model trial (314 rows, 15 trials): arrival and leaving times, saw the snake, called, number of calls, others present at arrival (`audience`), call heard in the previous 30 s, sex, age, rank, kin and grooming covariates. `callers.csv`: the 37 callers, with the audience when they called |
+| `smith2010_fig2a_sporulation.csv` | Smith, Van Dyken & Zee 2010 *Science* 328:1700, Fig. 2A | sporulation efficiency of the cooperator (GJV10) and cheater (GJV206.3), 48 replicates at cooperator frequencies 0, 0.01, 0.1, 0.5, 0.9, 0.99, 1; long format (`x`, `genotype`, `log10_sporulation`, `sporulation`). Overlapping markers are counted twice, giving the published n = 48 |
+| `smith2010_fig2c_groups.csv` | same, Fig. 2C | cooperator frequency of the 14 groups of the population used for their inclusive fitness calculation |
+| `smith2010_fig3a_inclusive_fitness.csv` | same, Fig. 3A | inclusive fitness effect on their 15 × 15 grid of first-order relatedness and global cooperator frequency (island model), as the colour bin of each cell (0.016 wide; sign exact) |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
+
+The Smith et al. (2010) files are made by `dev/extract_smith2010.py`; their SOM confirms that no raw data were deposited.
 
 Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not extracted; the published α is used.
 
