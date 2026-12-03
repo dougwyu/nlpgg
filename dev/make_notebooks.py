@@ -622,9 +622,11 @@ Ross-Gillespie, Gardner, West & Griffin (2007) *Am Nat* 170:331 (doi:10.1086/519
 
 *Pseudomonas aeruginosa* secretes pyoverdine, a siderophore that scavenges iron for any cell nearby. Non-producing mutants ("cheaters") were competed against producers at initial cheater:producer ratios from 1:1000 to 100:1, for three independent strain pairs (A, B, C), in shaken iron-limited medium. The relative fitness of cheaters, v (the change in their odds over 24 h), and the final density of the mixture both fell as cheaters became more common.
 
-**What the paper claimed.** Their models give two routes to frequency dependence under strong selection: (1) *population structure*, where a cell's social environment is enriched for its own genotype (relatedness r between 0 and 1, their Eq. 7 and Fig. 1); and (2) *cooperation-dependent growth*, where cultures with more producers grow for more generations, so cheaters have longer to exploit them (their Eqs. 10-16, Fig. 2). Both are presented as kin selection models with strong selection. They shook the cultures to remove (1) and concluded that the data support (2): the experiment was designed to exclude relatedness through population structure, not to demonstrate it.
+This tutorial runs the system through the same workflow as tutorials 2, 3 and 5: get the data, fit a linear benefit (the null) and a saturating one, and ask what the data can identify. The new feature is that the data are **relative fitness** from competition assays rather than growth of mixtures, which needs one more fitting function, `nlpgg.fit_relative_fitness`.
 
-**What we ask.** Can a nonlinear public goods game in a well-mixed population (random groups of size n, no assortment) explain the same data? How does it compare with their two models? What can relative fitness data identify?""",
+**The paper's interpretation.** Their models give two routes to frequency dependence under strong selection: (1) *population structure*, where a cell's social environment is enriched for its own genotype (relatedness r between 0 and 1, their Eq. 7 and Fig. 1); and (2) *cooperation-dependent growth*, where cultures with more producers grow for more generations, so cheaters have longer to exploit them (their Eqs. 10-16, Fig. 2). Both are presented as kin selection models with strong selection. They shook the cultures to remove (1) and concluded that the data support (2): the experiment was designed to exclude relatedness through population structure, not to demonstrate it. Because their models make predictions for the same quantities, the fitted NLPGG can be compared with them directly; that comparison is a by-product of applying the tool, made in the second half.
+
+**Steps.** (1) Data, and a check against the published regressions. (2) Linear null vs saturating benefit, fitted to relative fitness. (3) What relative fitness alone identifies. (4) Comparison with the paper's models. (5) Adding productivity: fitness of each type. (6) The shorter-growth experiment.""",
 SETUP8,
 """md:## The data
 
@@ -739,7 +741,9 @@ fam[["lam", "A", "c", "max_abs_difference", "stable"]].round(4)""",
 prof.pivot_table(index="n", columns=["pair", "kind"], values="AIC").round(1)""",
 """md:Beyond n = 3 the AIC changes little: the data do not tell a pair of interacting cells apart from a neighbourhood of 30. The family above keeps the stable mixture fixed while A changes more than ten-fold and the cost moves towards 1/n; how strongly the benefit saturates, as opposed to how long selection acted, is not determined.
 
-## Their mechanism (2): cooperation-dependent growth
+## Comparison with the paper's models
+
+### Mechanism (2): cooperation-dependent growth
 
 In the paper's model cheaters grow at rate 1 + b and producers at 1 for T producer generations, so ln v = b T (their Eq. 13), and frequency dependence comes only from T falling as cheaters become common. Two predictions follow: **v ≥ 1 at every frequency** (with b > 0), and **ln v is proportional to T**.
 
@@ -792,9 +796,9 @@ for pair in "ABC":
                  "ln v last/ln v first": T.ln_v.iloc[-1] / T.ln_v.iloc[0]})
 cmp = pd.DataFrame(rows).set_index("pair").round(2)
 cmp""",
-"""md:Numbers of parameters are in brackets. The growth mechanism improves on the linear null by less than 1 AIC unit for pairs A and B, and by 2.6 for C. Its ln v can only fall by the ratio in `T last/T first` (to 90%, 68% and 60% of its value at 1:1000), whereas the observed ln v falls to 9% (B) or 29% (C), and for pair A changes sign. A sign change is impossible in this model with b > 0; pair A's cheaters lose to producers when common, which the paper reports but does not reconcile with mechanism (2).
+"""md:Numbers of parameters are in brackets. The growth mechanism improves on the linear null by less than 1 AIC unit for pairs A and B, and by 2.6 for C. Its ln v can only fall by the ratio in `T last/T first` (to 90%, 68% and 60% of its value at 1:1000), whereas the observed ln v falls to 9% (B) or 29% (C), and for pair A changes sign. A sign change is impossible in this model with b > 0, and pair A's cheaters lose to producers when common (the paper reports this for pair A).
 
-The structured model (their Eq. 7) can produce v < 1, and it beats the growth mechanism for pair A. But it concentrates the frequency dependence where cheaters are near fixation, and for pair A it needs relatedness r ≈ 0.03 in a shaken culture, the condition the experiment was designed to rule out.
+The structured model (their Eq. 7) can produce v < 1, and it beats the growth mechanism for pair A. But it concentrates the frequency dependence where cheaters are near fixation, and for pair A it needs relatedness r ≈ 0.03 in a shaken culture.
 
 The paper's descriptive power law in log cheater proportion fits best in all three pairs, decisively for A. Much of that is the 1:1000 treatment, where v depends on an initial proportion estimated from very few cheater colonies: an error there shifts all six replicates together. Refitting without it:""",
 """rows = []
@@ -899,12 +903,13 @@ for h in (24, 6):
 pd.concat(rows)[["hours", "p", "ln_v", "ln_v_growth_pred", "ln_G", "w_coop", "w_cheat"]].round(2)""",
 """md:`ln_v_growth_pred` is the growth mechanism's prediction, scaled to match the 1:1000 treatment: it falls too little at 24 h, and at 6 h, when the cultures had grown about ten-fold and equally at every frequency, it predicts no frequency dependence. The 6 h data are too noisy to say more.
 
-## Conclusions
+## Summary
 
-* **Does a saturating benefit with no population structure explain the data?** Yes, as well as or better than the paper's explanation. For pair A a nonlinear public goods game in random pairs fits ln v far better than the paper's growth mechanism (ΔAIC ≈ 23), and the type-specific fit is 11 to 13 AIC units better than a linear benefit and than their logistic growth model. Pair C is similar but less decisive. Pair B shows no frequency dependence beyond its 1:1000 treatment. Only the paper's descriptive power law in log cheater proportion fits ln v better, and that advantage comes from the 1:1000 treatment.
-* **The paper's own mechanism is quantitatively too weak.** Cooperation-dependent growth predicts ln v ∝ producer generations, which change by 10% to 40% across frequencies, whereas ln v falls by 70% or more and, for pair A, changes sign, which that mechanism cannot do.
-* **"No structure" needs care.** In the paper's language the nonlinear game in groups of size n is a population with relatedness r = 1/n: a cell's own contribution is part of its own environment. So the reanalysis does not say that the shaken cultures lacked all local interaction. It says that the data look like their mechanism (1) or, equivalently, a saturating benefit with a large private share, and not like mechanism (2), which is the one they concluded they had demonstrated.
+* **Data.** Relative fitness and productivity for three strain pairs, read from raster figures; refitting the published regressions reproduces the published exponents.
+* **Linear null vs saturating benefit.** A linear benefit predicts relative fitness independent of frequency. A saturating benefit in a well-mixed population of random groups reproduces the observed decline of cheater fitness with cheater frequency: for pair A far better than the linear null (ΔAIC ≈ 23 on relative fitness; 11 on the fitness of each type), for pair C better but less decisively, and for pair B the linear null is enough (no frequency dependence beyond the 1:1000 treatment). Pair A's fit has a stable mixture of producers and cheaters, and its productivity peaks at more producers than that mixture, as the theory predicts.
 * **Identifiable from relative fitness alone:** the equilibria and their stability, the sign of the benefit's curvature, and the product of assay length and curvature. **Not identifiable:** the cost (exactly confounded with a linear part of the benefit), the group size, and the degree of saturation. Adding final density identifies the cost and weakly the group size, but only up to the paired treatment means.
+* **Comparison with the paper's interpretation.** The paper attributes the frequency dependence to cooperation-dependent growth. That mechanism predicts ln v proportional to producer generations, which change by 10% to 40% across frequencies, whereas ln v falls by 70% or more and, for pair A, changes sign; it fits about as well as the linear null. The paper's growth models (their Eq. 13 on relative fitness, Eqs. 15-16 on the fitness of each type) both fit worse than the saturating benefit for pairs A and C. Only the paper's descriptive power law in log cheater proportion fits ln v better than the NLPGG, and that advantage comes from the 1:1000 treatment.
+* **Structure and nonlinearity.** In the paper's language the game in random groups of size n has relatedness r = 1/n: a cell's own contribution is part of its own environment. The best fit (n = 2) is a saturating benefit with a large private share, which in their terms is their mechanism (1) rather than (2).
 * **Caveats.** The data are digitised from raster figures and some replicates are hidden; the fitness and density points cannot be paired within treatments; the 1:1000 treatment rests on very few cheater colonies; and pair A's v < 1 at 100:1 was not repeated in the Fig. 4 experiment. Strain A's cheater is a methionine auxotroph made by UV mutagenesis, so part of its cost may be pleiotropic; that affects c, not the frequency dependence.""",
 ])
 nbf.write(nb8, OUT / "08_rossgillespie2007_reanalysis.ipynb")

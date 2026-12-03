@@ -8,8 +8,9 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
 ### Ross-Gillespie et al. 2007 reanalysis (tutorial 08)
 
 * **New: tutorial 08** (`tutorials/08_rossgillespie2007_reanalysis.ipynb`, Python only):
-  *Pseudomonas* pyoverdine cheaters. Compares a saturating benefit in a well-mixed
-  population with the paper's cooperation-dependent growth and structure models.
+  *Pseudomonas* pyoverdine cheaters run through the usual workflow (data, linear null vs
+  saturating benefit, what relative fitness alone identifies), with a comparison against
+  the paper's growth and structure models.
 * **New: `fit_relative_fitness()`** fits the log relative fitness of defectors from
   competition assays, ln v = −A β(x); `relative_fitness_curve()` gives its predictions,
   `type_fitness_from_competition()` turns relative fitness plus final density into each
