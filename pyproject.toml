@@ -19,3 +19,7 @@ dev = ["pytest", "jupyter", "nbclient", "nbformat", "ipykernel"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+# Only the package tests: a plain `pytest` must not collect the gitignored paper2agent/ build.
+testpaths = ["tests"]
