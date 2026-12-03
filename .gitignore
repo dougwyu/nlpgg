@@ -14,3 +14,6 @@ applications/llm_agents/results/
 
 # Personal editor settings (VS Code / Positron)
 .vscode/
+
+# uv lockfile: the project installs with pip, so a stray `uv run` must not add one
+uv.lock

@@ -12,6 +12,9 @@ Three kinds of data are supported:
    separately in the same mixtures (e.g. from frequency change plus total
    growth).  Model: w_C = w0 + A W_C(x), w_D = w0 + A W_D(x).  The difference
    between the two curves identifies c, which mean fitness alone barely does.
+   ``fit_relative_fitness`` takes only their ratio (relative fitness of
+   cooperators, e.g. MacLean et al. 2010 Fig. 2):
+   r = (k + W_C(x)) / (k + W_D(x)) with k = w0 / A.
 
 3. ``fit_benefit_curve`` - benefit observed directly as a function of the
    number of cooperators in a group (e.g. hunting success vs number of hunters,
@@ -209,6 +212,74 @@ def fit_type_fitness(x, w_coop, w_def, n: int, kind: str = "logistic",
     res = least_squares(resid, p0, bounds=(lb, ub))
     return _pack(kind, names, True, None, res, int(mc.sum() + md.sum()), n,
                  "type-specific-fitness", ["w0", "A"])
+
+
+# ----------------------------------------------------------------------------
+# 2b. relative fitness of cooperators (ratio of the two types' fitness)
+# ----------------------------------------------------------------------------
+def relative_fitness(x, b: BenefitFn, n: int, c: float, k: float) -> np.ndarray:
+    """Cooperator fitness relative to defector fitness, (k + W_C(x)) / (k + W_D(x)).
+
+    Each type's fitness (e.g. doublings during a competition) is w0 + A W(x);
+    their ratio depends only on k = w0 / A, the fitness of a pure defector
+    population in units of the full benefit.
+    """
+    return (k + dyn.fitness_cooperator(x, b, n, c)) / (k + dyn.fitness_defector(x, b, n))
+
+
+def fit_relative_fitness(x, r, n: int, kind: str = "logistic", c: float | None = None,
+                         x0: dict | None = None) -> FitResult:
+    """Fit relative fitness of cooperators to (k + W_C(x)) / (k + W_D(x)).
+
+    Relative fitness (cooperator fitness divided by defector fitness, e.g. the
+    ratio of doublings in a competition, or Malthusian fitness ratios) is the
+    commonest measurement in microbial social evolution.  Its crossing of 1 is
+    the interior rest point, wherever k is.
+
+    Parameters
+    ----------
+    x : array-like
+        Cooperator fraction at the start of each competition, 0 < x < 1.
+    r : array-like
+        Relative fitness of cooperators (1 = equal).
+    n : int
+        Group size.  Not identifiable from these data on their own.
+    kind : {"logistic", "power", "linear"}
+        Benefit family.  With "linear" the gradient is constant, so r - 1 never
+        changes sign: the linear null cannot produce a stable mixture.
+    c : float, optional
+        Fix the cost if measured independently; otherwise it is estimated.
+    x0 : dict, optional
+        Starting values, e.g. {"k": 1, "h": 0.3, "s": 10, "c": 0.1}.
+
+    Notes
+    -----
+    k (>= 0) is the baseline: fitness of a pure defector population divided by
+    the scale of the benefit.  Since W_C - W_D >= -c for any non-decreasing
+    benefit, r >= 1 - c / (k + W_D(x)): cooperators can trail defectors by no
+    more than the cost.  Data that need a larger deficit drive k towards 0.
+    """
+    x = np.asarray(x, float)
+    r = np.asarray(r, float)
+    names, init, lo, hi = _FAMILIES[kind]
+    init = [(x0 or {}).get(k, v) for k, v in zip(names, init)]
+    fit_c = c is None
+    p0 = [(x0 or {}).get("k", 1.0)] + init + ([(x0 or {}).get("c", 0.1)] if fit_c else [])
+    lb = [0.0] + lo + ([0.0] if fit_c else [])
+    ub = [np.inf] + hi + ([1.0] if fit_c else [])
+    Pm = dyn.binom_pmf(n - 1, x)
+    ntheta = len(names)
+
+    def resid(p):
+        k = p[0]
+        theta = p[1:1 + ntheta]
+        cc = p[-1] if fit_c else c
+        bv = _benefit(kind, theta)(np.arange(n + 1), n)
+        wd = k + Pm @ bv[:-1]
+        return (k + Pm @ bv[1:] - cc) / np.maximum(wd, 1e-12) - r
+
+    res = least_squares(resid, p0, bounds=(lb, ub))
+    return _pack(kind, names, fit_c, c, res, len(r), n, "relative-fitness", ["k"])
 
 
 # ----------------------------------------------------------------------------
