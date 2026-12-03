@@ -121,6 +121,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorial 6 is Python 
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
+| `tutorials/11_kennedy2021_reanalysis.ipynb` | **Python only.** Kennedy et al. (2021), *Polistes canadensis* paper wasps: a benefit curve from brood-transition data, diminishing returns to helping against the worker-to-brood ratio, and what the fitted shape predicts about workers drifting between colonies |
 
 ## Applications: LLM agents
 
@@ -243,6 +244,12 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   founding groups, and it is predicted in shape from the group-level data. Making
   nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
   explains why selection reversed.
+* **Kennedy et al. 2021** (notebook 11, *Polistes* wasps). From the paper's own brood
+  transitions, per-brood productivity is a concave function of the worker-to-brood ratio
+  (power α ≈ 0.8; the authors' family gives T ≈ 3, the value they assumed), once the curve
+  is anchored at zero workers and declining colonies are set aside. The curvature is only
+  loosely identified, and families that fit equally well disagree about whether helping a
+  less related colony pays: the answer depends on the curve at low worker-to-brood ratios.
 
 ## Data
 

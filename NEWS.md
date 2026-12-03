@@ -3,6 +3,21 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-12-03
+
+### Kennedy et al. 2021 re-analysis (tutorial 11, Python only)
+
+* **New tutorial `11_kennedy2021_reanalysis.ipynb`** on *Polistes canadensis* paper wasps
+  (Kennedy, Sumner, Botha, Welton, Higginson & Radford 2021 *Nat Ecol Evol* 5:468).
+  Per-brood productivity is computed from the published brood-transition counts as a
+  Markov chain, then fitted against the worker-to-brood ratio with i/n = ψ. With the
+  intercept fixed at zero the benefit is concave (power α ≈ 0.8, the authors' family
+  T ≈ 3), but only loosely identified; n and c are not identifiable from these data.
+* **New data:** `data/kennedy2021_brood_transitions.csv` (471 colony-observations, reformatted
+  from the paper's supplementary files by `dev/kennedy2021_extract.py`) and
+  `data/kennedy2021_benefit_curve.csv` (the binned benefit curve, template format), also in
+  `r/inst/extdata/`.
+
 ## 2026-11-29
 
 ### Fixes found while building the Paper2Agent MCP server

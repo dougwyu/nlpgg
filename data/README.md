@@ -14,6 +14,8 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
 | `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
+| `kennedy2021_brood_transitions.csv` | Kennedy, Sumner, Botha, Welton, Higginson & Radford 2021 *Nat Ecol Evol* 5:468, supplementary files MOESM4 and MOESM5 | 471 colony-observations of *Polistes canadensis* (85 colonies): interpolated female group size, prepupal brood, worker-to-brood ratio ψ, proportion of empty cells, and brood-cell transition counts `n_i_j` between developmental states over each 5-day interval. Taken from the paper's supplementary data tables, not digitised; values unchanged (`dev/kennedy2021_extract.py`) |
+| `kennedy2021_benefit_curve.csv` | derived from the file above | per-brood productivity (new adults per brood cell per day) in 10 equal-count bins of ψ, colonies with < 20% empty cells, with 95% colony bootstrap intervals; columns `i`, `n`, `y` as in `benefit_curve_template.csv` (i/n = ψ) |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
 
