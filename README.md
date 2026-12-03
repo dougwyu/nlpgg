@@ -109,12 +109,13 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 | `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
 | `nlpgg.maclean2010` | MacLean et al. (2010) data, the paper's independent measurements (growth rates, chemostat cost), and a weighted joint fit of yield and relative fitness, including any non-decreasing and an unconstrained benefit (Python only) |
 | `nlpgg.mielke2019` | Mielke et al. (2019) snake alarm calls as a volunteer's dilemma: audience size from arrival times, calling models (volunteer's dilemma, linear, redundancy, logistic), random effects, cluster bootstrap and SIMEX (Python only) |
+| `nlpgg.smith2010` | Smith et al. (2010) generalised Hamilton's rule: their regression, Taylor terms and moments; island-model and random-group selection gradients for any pair of cooperator and cheater fitness functions; log-scale public goods fits with shared or genotype-specific benefit (Python only) |
 | `nlpgg.plotting` | figures in the style of manuscript Figs. 2 and 3 |
 
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`), R (`r/tutorials/NN_*.Rmd`) and
-Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6, 7, 8 and 10 are Python only
+Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 10 are Python only
 (the R and Mathematica ports of tutorials 7 and 8 are still to do).
 
 | notebook | content |
@@ -127,6 +128,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6, 7, 8 and
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
 | `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving towards each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified; at a realistic group size, positive assortment is needed. Python only |
 | `tutorials/08_maclean2010_reanalysis.ipynb` | **Python only for now** (R and Mathematica ports to do). MacLean et al. (2010): yield and relative fitness of yeast invertase mixtures; linear null, what is identifiable, and two exact cost bounds that rule out every non-decreasing benefit |
+| `tutorials/09_smith2010_reanalysis.ipynb` | **Python only.** Smith et al. (2010), *Myxococcus* cooperators and cheaters: log-scale fits of type-specific fitness with shared or genotype-specific benefit; conclusions checked against their generalised Hamilton's rule; random groups vs island model at the same relatedness |
 | `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
 
 ## Applications: LLM agents
@@ -260,6 +262,16 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   founding groups, and it is predicted in shape from the group-level data. Making
   nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
   explains why selection reversed.
+* **Smith et al. 2010** (notebook 9). The same workflow on *Myxococcus* cooperators and
+  cheaters, checked against the authors' own generalised Hamilton's rule. Fitted on the
+  log scale, the benefit is strongly nonlinear with increasing returns (linear rejected
+  by about 100 AIC units), and the fit recovers their published conclusions: cooperators
+  favoured in the experimental population by 0.010 to 0.022 spores per cell (theirs 0.014), cheaters
+  excluded only above r1 ≈ 0.5 to 0.7 (theirs 0.6), and coexistence when well mixed. Because
+  both types were measured, the data also reject a shared benefit: cheaters convert the
+  cooperators' good into spores about 6 times as efficiently (their negative d). The level
+  of well-mixed coexistence (their ≥ 40%) is not identified, since no mixtures lie between
+  10% and 50% or 50% and 90%.
 * **Mielke et al. 2019** (notebook 10, the first behavioural case). Snake alarm calls in
   sooty mangabeys fit a volunteer's dilemma (threshold benefit, k = 1) as well as a
   descriptive curve, giving c/b ≈ 0.45 (90% interval about 0.30 to 0.65 with individuals
