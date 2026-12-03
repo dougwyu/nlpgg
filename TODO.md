@@ -4,8 +4,8 @@ Candidate papers to reanalyse with the NLPGG data-fitting tool. The papers aren'
 
 ## Decisions to make first
 
-- [ ] Framing: lead with "published interpretations were wrong" (Ross-Gillespie first) or "the tool works across systems" (MacLean, Smith, Mielke first)?
-- [ ] Add density dependence to the tool now? (Sanchez & Gore 2013 needs it)
+- [x] Framing: lead with "published interpretations were wrong" (Ross-Gillespie first) or "the tool works across systems" (MacLean, Smith, Mielke first)? **Decided: "the tool works across systems".**
+- [x] Add density dependence to the tool now? (Sanchez & Gore 2013 needs it) **Decided: defer until MacLean, Ross-Gillespie and Smith have landed.**
 - [ ] Final choice of papers from the list below
 
 ## Core microbial cases (frequency-only, fit the existing templates)
@@ -23,7 +23,7 @@ Candidate papers to reanalyse with the NLPGG data-fitting tool. The papers aren'
   - [ ] Take tutorial 07 out of draft once Marco has answered.
   - [ ] Port `nlpgg.frequency` (with assortment) to R and Mathematica, if tutorial 07 is to have those versions.
 - [ ] **MacLean et al. 2010 PLoS Biol** (yeast invertase, SUC2). Productivity of mixtures vs cooperator frequency peaks at an intermediate mix, so `fit_mean_fitness` and `fit_type_fitness` apply directly. Same system as Gore 2009. In Zotero with PDF. Data: digitise from figures.
-- [ ] **Ross-Gillespie et al. 2007 Am Nat** (*P. aeruginosa* pyoverdine). Cheater relative fitness and mixed-culture productivity both fall with cheater frequency. The authors explain this through kin selection; a saturating benefit gives the same pattern with no population structure. Relative fitness only, so b and c are only partly identifiable. Not in Zotero (free PDF on Andy Gardner's site). Data: digitise.
+- [ ] **Ross-Gillespie et al. 2007 Am Nat** (*P. aeruginosa* pyoverdine). Cheater relative fitness and mixed-culture productivity both fall with cheater frequency. The authors explain this through kin selection; a saturating benefit gives the same pattern with no population structure. Relative fitness only, so b and c are only partly identifiable. In Zotero. Data: digitise.
 - [ ] **Smith, Van Dyken & Zee 2010 Science** (*Myxococcus*, generalised Hamilton's rule). The authors already allow non-additive b and c, so this is a validation case: does an explicit NLPGG fit recover their result? In Zotero with PDF. Data: digitise or check the supplement.
 
 ## Behavioural cases
@@ -38,6 +38,7 @@ Candidate papers to reanalyse with the NLPGG data-fitting tool. The papers aren'
 ## Housekeeping
 
 - [ ] Note: "Gudelj, McLean et al. PLoS Biol" and "MacLean et al. 2010" are the same paper
-- [ ] Add Ross-Gillespie 2007, Sanchez & Gore 2013 and Kennedy 2021 to Zotero
+- [x] Add Ross-Gillespie 2007 to Zotero
+- [ ] Add Sanchez & Gore 2013 and Kennedy 2021 to Zotero
 - [ ] Give the Mielke 2019 PDF a proper Zotero entry
 - [ ] Update `data/README.md` candidate list once the papers are chosen

@@ -26,6 +26,22 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
 * **New module** `nlpgg.maclean2010`: data loader, the paper's independent measurements, and
   a weighted joint fit with `monotone` (any non-decreasing) and `free` benefits.
 
+### Mielke et al. (2019): snake alarm calls as a volunteer's dilemma
+
+* **New tutorial 10** (Python only), `tutorials/10_mielke2019_reanalysis.ipynb`: sooty
+  mangabey snake alarm calls fitted as a volunteer's dilemma. The fit gives c/b ≈ 0.45
+  (90% interval 0.30 to 0.65 with individuals resampled; 0.2 to 0.6 under plausible
+  error in audience size). Includes a linear-benefit null with variable costs, a
+  redundancy benefit b(i) = 1 − q^i that nests the volunteer's dilemma at q = 0, random
+  effects for individuals, cluster bootstraps and a SIMEX correction.
+* **New data**: `data/mielke2019/` (also in `r/inst/extdata/`), the raw data deposited on
+  Mendeley Data (doi:10.17632/2c62k4xgsb.1, CC BY 4.0), tidied by `dev/mielke2019_tidy.py`.
+* **New functions**: `theory.volunteers_dilemma_equilibrium(n, c)` (x* = 1 − c^(1/(n−1)),
+  for real n) and its inverse `theory.volunteers_dilemma_cost(n, x)`; module
+  `nlpgg.mielke2019` (not imported by `nlpgg/__init__.py`; use
+  `from nlpgg import mielke2019`). Tests in `tests/test_mielke2019.py` check the closed
+  forms against `nlpgg.dynamics`.
+
 ## 2026-11-29
 
 ### Fixes found while building the Paper2Agent MCP server
