@@ -13,6 +13,7 @@ Values were extracted from the **vector graphics** of the published PDFs (the ex
 | `chuang2009_fig2a_subpopulations.csv` | Chuang, Rivoire & Leibler 2009 *Science* 323:272, Fig. 2A | 21 trials × 13 mixtures: initial producer fraction, normalised growth, final producer fraction |
 | `chuang2009_fig3a_global_change.csv` | same, Fig. 3A | global change in producer fraction vs Poisson founder mean λ |
 | `chuang2010_growth_vs_autoinducer_fig3b.csv` | Chuang, Rivoire & Leibler 2010 *Mol Syst Biol* 6:398, Fig. 3B | nonproducer growth vs autoinducer, control and extra-rhlR strains, 3 Cm levels |
+| `archetti2015/fig3c_frequency_change.csv` | Archetti, Ferraro & Christofori 2015 *PNAS* (doi:10.1073/pnas.1414653112), Fig. 3C; raw values from M. Archetti (not extracted from the PDF) | % non-producers (−/−) at the start and after 5 days, from 11 starting mixtures at 1–10% serum (`serum_percent`), 4 replicates (`initial_percent_nonproducers`, `final_percent_nonproducers`); producer frequency is 100% minus these. Marco's spreadsheet is alongside as `Fig3c.xlsx` |
 | `macnulty2011_fig1d_success.csv` | MacNulty et al. 2011 *Behav Ecol* 23:75, Fig. 1d | fitted probability of a kill per elk encounter for 1 to 15 wolves. The figure is a raster image, so these values were read by locating the plotted circles (precision about 0.001), not taken from vector coordinates |
 
 `llm_agents/pgg_trials_all.json` is not a published figure but our own experiment: 259 one-shot public goods trials played by groups of 30 Claude agents (JSON, one record per trial; see `applications/llm_agents/README.md`).
@@ -31,7 +32,6 @@ Gore SI Fig. 10 (growth vs glucose, α = 0.15) is a raster image and was not ext
 ## Candidate datasets
 
 Already held by the authors
-- Archetti, Ferraro & Christofori 2015 PNAS (IGF-II, pancreatic cancer cells): raw mixture growth data (MA)
 - MacNulty et al. 2011 Behav Ecol (wolves hunting elk): benefit vs number of hunters (used in manuscript Fig. 3B)
 
 Microbes (digitise from figures unless data are deposited)
