@@ -1020,13 +1020,204 @@ for s, v in out.items():
 7. **The midpoint approximation.** The fit equates the change in log-odds over 5 days with β at the midpoint of the path. Tests on simulated competitions recover the equilibria to within a few per cent.""",
 ])
 
+# ---------------------------------------------------------------- 10 (Python only)
+nb10 = nb([
+"""md:# 10. Mielke et al. (2019): snake alarm calls as a volunteer's dilemma
+
+**Python only.** Mielke, Crockford & Wittig (2019) *Animal Behaviour* 158:201-209 presented model vipers to a wild community of sooty mangabeys (*Cercocebus atys atys*) in Taï National Park and recorded, for every individual that saw the snake, whether it gave a snake alarm call and how many others were present at that moment. They concluded that calling follows a volunteer's dilemma: individuals called more when fewer others were present.
+
+This is the first behavioural case in these tutorials, and the same `nlpgg` workflow applies:
+
+1. write the public good as a benefit function `b(i)`;
+2. get the predicted cooperator frequency from the replicator dynamics, here as a function of group size `n`;
+3. fit it to the data and compare it with the linear (Hardin) null model;
+4. ask what the data can and cannot identify.
+
+The public good is information about where the snake is. One call is enough to provide it, so the benefit is the **threshold benefit with k = 1**. Because the data give calling *probability* against *audience size*, the fit estimates the cost/benefit ratio c/b, not just n.
+
+Data: the raw data deposited by the authors (Mendeley Data, doi:10.17632/2c62k4xgsb.1, CC BY 4.0), not digitised values.""",
+SETUP + "\nimport pandas as pd\nfrom scipy.stats import chi2\nfrom nlpgg import theory as th, mielke2019 as M",
+"""md:## The data
+
+`data/mielke2019/detections.csv` has one row per individual per snake-model trial: arrival and leaving times, whether it saw the snake (`saw_snake`), whether it called (`called`), the number of other individuals present when it arrived (`audience`), whether another individual had called in the previous 30 s (`call_heard_30s`), and sex, age, rank and social covariates. `M.detections()` keeps the rows in which the individual saw the snake or called.""",
+"""raw = M.load("../data/mielke2019/detections.csv")
+d = M.detections(raw)
+a = d.audience.to_numpy(float)          # others present
+y = d.called.to_numpy(float)            # 1 = gave a snake alarm call
+print(f"{len(d)} detections, {int(y.sum())} calling decisions, "
+      f"{d.individual.nunique()} individuals, {d.trial.nunique()} trials")
+tab = M.calling_table(a, y, bins=[0, 1, 2, 3, 4, 6, 8, 10, 13, 26])
+tab.round(3)""",
+"""md:Three things about the deposited data are worth knowing before fitting.
+
+* The paper reports 316 detections and 45 calling decisions in 16 trials; the file has 306 detections (rows with `saw_snake = 1`, plus one individual coded as not having seen the snake although it called and monitored it), 44 calls and 15 trials.
+* The paper describes audience size as the number present when the individual *detected* the snake, including those that had left in the previous 15 s. The deposited `audience` column is reproduced exactly by counting the others present at the individual's *arrival*, with no window (`M.audience(raw, "arrival", 0)`); the paper's definition gives about one more individual on average. We use the deposited column and treat the other definitions as part of the sensitivity analysis.
+* Cameras recorded individuals within about 10 to 15 m of the snake, so audience size is measured noisily and is more likely too low than too high.""",
+"""print("deposited column reproduced:", np.array_equal(M.audience(raw, "arrival", 0), raw.audience))
+fig, ax = plt.subplots(figsize=(6.5, 3.6))
+ax.errorbar(tab.audience_mean, tab.rate, yerr=[tab.rate - tab.ci_low, tab.ci_high - tab.rate],
+            fmt="o", color="k", capsize=2, label="observed (95% Wilson interval)")
+for xx, yy, nn in zip(tab.audience_mean, tab.rate, tab.detections):
+    ax.annotate(str(nn), (xx, yy), textcoords="offset points", xytext=(5, 4), fontsize=7, color="grey")
+ax.set_xlabel("others present at arrival, a"); ax.set_ylabel("probability of calling")
+ax.set_ylim(0, 0.7); ax.legend(frameon=False, fontsize=8); plt.tight_layout()""",
+"""md:Calling falls steeply with audience size, from about 40% for an individual that arrives alone to a few per cent with ten or more others present (grey numbers: detections per bin).
+
+## The volunteer's dilemma in `nlpgg`
+
+With the threshold benefit k = 1, only the first cooperator matters, so b(i+1) - b(i) is 1 for i = 0 and 0 otherwise and the gradient of selection is
+
+β(x) = (1 − x)<sup>n−1</sup> − c.
+
+It is positive at x = 0 and decreasing, so there is a single stable mixture, x* = 1 − c<sup>1/(n−1)</sup>, the probability of calling in the symmetric mixed equilibrium (Diekmann 1985; Archetti 2009). Equivalently, **c/b = (1 − p)<sup>n−1</sup>**: at equilibrium the cost equals the chance that none of the other n − 1 calls. `th.volunteers_dilemma_equilibrium(n, c)` is this closed form; it agrees with the root found numerically by `nlpgg.equilibria`.""",
+"""vd = make_benefit("threshold", k=1)
+for n, c in [(3, 0.4), (10, 0.4), (25, 0.1)]:
+    print(f"n = {n:2d}, c = {c}: nlpgg.equilibria -> {dyn.stable_interior_equilibria(vd, n, c)[0]:.6f}, "
+          f"closed form -> {th.volunteers_dilemma_equilibrium(n, c):.6f}")
+lin = make_benefit("linear")
+print("linear benefit, n = 4:", [(c, [e.x for e in dyn.equilibria(lin, 4, c) if e.stable]) for c in (0.2, 0.3)])""",
+"""md:The linear benefit b(i) = i/n behaves differently: its gradient is the constant 1/n − c, so the only stable states are pure (everybody calls if c < 1/n, nobody otherwise). The linear model can produce a calling *probability* only if costs vary between individuals or occasions.
+
+## Models
+
+Each detection is a decision in a group of n = a + 1 + m: the focal individual, the a others recorded, and m ≥ 0 others not recorded. m soaks up the undercount of the audience. The models (all in `nlpgg.mielke2019`) are
+
+* `constant`: no effect of audience size;
+* `logistic`: descriptive logistic regression on a (a benchmark, no theory);
+* `linear`: linear benefit b(i) = i/n with log-normal costs (median c, log-s.d. σ), so p(n) = Φ((−log n − log c)/σ);
+* `vd`: volunteer's dilemma, p(n) = 1 − (c/b)<sup>1/(n−1)</sup>;
+* `redundancy`: b(i) = 1 − q<sup>i</sup>, each call informing independently with probability 1 − q. q = 0 is the volunteer's dilemma and calls add up almost linearly as q → 1, so this family nests the VD inside a range of more general saturating benefits.
+
+All are fitted by maximum likelihood to the 0/1 calls.""",
+"""cmp_ = M.compare(a, y)
+cmp_[["k", "loglik", "AIC", "AICc", "dAIC", "c", "m", "sigma", "q"]].round(3)""",
+"""f_vd = M.fit_calling(a, y, "vd")
+f_vd0 = M.fit_calling(a, y, "vd", m=0)
+print(f"VD with m = 0: log-likelihood {f_vd0.loglik:.1f} (vs {f_vd.loglik:.1f} with m free)")
+fits = {k: M.fit_calling(a, y, k) for k in ("constant", "logistic", "linear", "vd")}
+aa = np.linspace(0, 26, 200)
+fig, ax = plt.subplots(figsize=(6.5, 3.6))
+ax.errorbar(tab.audience_mean, tab.rate, yerr=[tab.rate - tab.ci_low, tab.ci_high - tab.rate],
+            fmt="o", color="k", capsize=2, label="observed")
+styles = {"constant": ":", "logistic": "-.", "linear": "--", "vd": "-"}
+for k, f in fits.items():
+    ax.plot(aa, f.predict(aa), styles[k], lw=1.6 if k == "vd" else 1.1,
+            label=f"{k}" + (f" (c/b = {f.params['c']:.2f}, m = {f.params['m']:.2f})" if k == "vd" else ""))
+ax.plot(aa, f_vd0.predict(aa), color="grey", lw=0.8, label="vd with m = 0")
+ax.set_xlabel("others present at arrival, a"); ax.set_ylabel("probability of calling")
+ax.set_ylim(0, 1.02); ax.legend(frameon=False, fontsize=8); plt.tight_layout()""",
+"""md:**What the fits show.**
+
+* Audience size matters: every model with an audience effect beats `constant` by about 30 AIC units.
+* The volunteer's dilemma fits as well as the descriptive logistic curve (ΔAIC ≈ 1), with **c/b ≈ 0.45**.
+* The `redundancy` family puts its best fit at q = 0, exactly the volunteer's dilemma: given the audience effect, the data favour complete redundancy among calls over any degree of additivity.
+* The VD needs m > 0. With m = 0 an individual that arrives alone has nobody else who could call, so the VD predicts it should always call, but only 8 of 20 lone arrivals did; the log-likelihood collapses from −110 to −428. With about one unrecorded individual (m ≈ 1.3) the model fits. This m is not just camera error: an individual that is really alone also has nobody to warn, so its benefit from calling is smaller than the model assumes.
+* The linear benefit with variable costs fits about as well (ΔAIC ≈ 0.1 from the VD). **Audience size alone does not separate the two.** Both predict that the share of callers falls with group size: the VD because others might call instead, the linear model because each call's share of the benefit falls as 1/n. The test that does separate them is below (calls already heard).
+
+## How c/b depends on the unrecorded audience m
+
+c/b and m trade off: a larger hidden audience means each individual's call is less pivotal, so a given calling rate implies a smaller cost.""",
+"""prof = M.profile_offset(a, y, ms=np.arange(0, 9))
+fig, ax = plt.subplots(1, 2, figsize=(9, 3.2))
+ax[0].plot(prof.m, prof.c, "o-"); ax[0].set_xlabel("unrecorded audience m (fixed)"); ax[0].set_ylabel("estimated c/b")
+ax[1].plot(prof.m[1:], prof.dloglik[1:], "o-"); ax[1].axhline(-1.92, color="grey", lw=0.8, ls="--")
+ax[1].set_xlabel("unrecorded audience m (fixed)"); ax[1].set_ylabel("log-likelihood − max")
+plt.tight_layout(); prof.round(3)""",
+"""md:Values of m from about 0.6 to 3.3 are within 1.92 log-likelihood units of the best fit (the dashed line, an approximate 95% interval), and over that range c/b runs from about 0.55 down to 0.29. Because the audience is undercounted, m is not a nuisance parameter that can be fixed at 0: it carries most of the uncertainty in c/b.
+
+## Repeated measures: individuals differ a lot
+
+Each individual contributes up to 12 detections and each trial up to 40, so the 306 decisions are not independent. Mielke et al. found strong individual differences (in their mixed model the random effects took R² from 0.40 to 0.91). Three ways of taking this into account:
+
+1. **Cluster bootstrap**: resample whole individuals (or whole trials) with replacement and refit, so the interval includes the variation between clusters.
+2. **Random effects**: let logit(c/b) vary normally between individuals and integrate it out (`M.fit_vd_random`, Gauss-Hermite quadrature, as in a GLMM).
+3. **Influence**: refit without the four individuals that gave almost half the calls.""",
+"""ind = d.groupby("individual").called.agg(detections="size", calls="sum").sort_values("calls", ascending=False)
+top4 = ind.index[:4]
+print(f"{(ind.calls == 0).sum()} of {len(ind)} individuals never called; the top four gave "
+      f"{ind.calls[:4].sum()} of {int(y.sum())} calls")
+boot = {k: M.cluster_bootstrap(a, y, d[k], B=500, seed=1) for k in ("individual", "trial")}
+f_re = M.fit_vd_random(a, y, d.individual)
+keep = ~d.individual.isin(top4).to_numpy()
+f_drop = M.fit_calling(a[keep], y[keep], "vd")
+rows = [dict(analysis="VD, detections independent", c=f_vd.params["c"], m=f_vd.params["m"], AIC=f_vd.aic)]
+for k, b in boot.items():
+    lo, hi = b.c.quantile([0.05, 0.95])
+    rows.append(dict(analysis=f"cluster bootstrap by {k}: 90% interval", c=f"{lo:.2f} to {hi:.2f}",
+                     m="{:.2f} to {:.2f}".format(*b.m.quantile([0.05, 0.95]))))
+rows.append(dict(analysis=f"random effects (median c/b; sigma = {f_re.params['sigma']:.2f} on logit scale)",
+                 c=f_re.params["c"], m=f_re.params["m"], AIC=f_re.aic))
+rows.append(dict(analysis="without the top four callers", c=f_drop.params["c"], m=f_drop.params["m"]))
+pd.DataFrame(rows).set_index("analysis").round(3)""",
+"""fig, ax = plt.subplots(figsize=(6, 3))
+for k, b in boot.items():
+    ax.hist(b.c, bins=30, alpha=0.5, label=f"resampling {k}s")
+ax.axvline(f_vd.params["c"], color="k", lw=1); ax.set_xlabel("c/b (volunteer's dilemma)")
+ax.set_ylabel("bootstrap replicates"); ax.legend(frameon=False, fontsize=8); plt.tight_layout()""",
+"""md:* Resampling individuals widens the interval for c/b to roughly 0.30 to 0.65; resampling trials gives roughly 0.33 to 0.55. We report the wider one, by individual.
+* The random-effects model is much better (AIC lower by about 15). The spread is large (σ ≈ 1.8 on the logit scale), so a few individuals behave as if calling were cheap and most as if it were expensive. The **median** individual has c/b ≈ 0.67, higher than the pooled estimate because the pooled fit is pulled down by the frequent callers.
+* Without the four most frequent callers c/b rises to about 0.63.
+
+The symmetric mixed equilibrium assumes that everyone has the same cost and randomises. The mangabeys look more like the asymmetric volunteer's dilemma (Diekmann 1993), in which the individuals for whom volunteering is cheapest do most of it. Treating each individual as playing the symmetric equilibrium for its own c/b, as the random-effects model does, is an approximation; with private costs the exact equilibrium is a cost cut-off.
+
+## Calls already heard: the test that separates the VD from the linear model
+
+In the volunteer's dilemma a call that has just been given already provides the good, so an individual that heard one should be less likely to call. In the linear model calls add up, and what others have done does not change the payoff of calling. With m fixed at its pooled estimate, we fit c/b separately for detections with and without a call in the previous 30 s:""",
+"""h = d.call_heard_30s.to_numpy()
+m0 = f_vd.params["m"]
+pooled = M.fit_calling(a, y, "vd", m=m0)
+split = {k: M.fit_calling(a[h == k], y[h == k], "vd", m=m0) for k in (0, 1)}
+LR = 2 * (pooled.nll - split[0].nll - split[1].nll)
+print(f"likelihood ratio = {LR:.2f}, 1 d.f., P = {chi2.sf(LR, 1):.3f}")
+pd.DataFrame({"detections": [int((h == k).sum()) for k in (0, 1)],
+              "calls": [int(y[h == k].sum()) for k in (0, 1)],
+              "c/b (VD, m fixed)": [split[k].params["c"] for k in (0, 1)]},
+             index=["no call heard", "call heard in previous 30 s"]).round(3)""",
+"""md:After a call the implied c/b rises from about 0.36 to 0.60: given the audience, individuals that have just heard a call are less likely to call (likelihood ratio test, P ≈ 0.03; Mielke et al. found the same effect with their mixed model). This is what the volunteer's dilemma predicts and the linear model does not. It is one binary covariate and the effect is modest, so it supports the VD rather than proving it.
+
+## Sensitivity to noise in audience size
+
+Three checks:
+
+1. **Definition.** Count the audience at arrival or at detection, with windows of 0, 15 or 30 s for individuals that had just left.
+2. **Proportional undercount.** Suppose the cameras recorded only a fraction φ of those present, so the true audience is a/φ.
+3. **Classical error (SIMEX).** Add extra normal error to a, refit, and extrapolate back to zero error (Cook & Stefanski 1994), for an assumed error s.d. of 1, 2 or 3 individuals.""",
+"""det = ((raw.saw_snake == 1) | (raw.called == 1)).to_numpy()
+rows = []
+for at in ("arrival", "detection"):
+    for w in (0, 15, 30):
+        aw = M.audience(raw, at, w)[det]
+        f = M.fit_calling(aw, y, "vd")
+        rows.append(dict(check=f"audience at {at}, window {w} s", c=f.params["c"], m=f.params["m"],
+                         dAIC_vs_logistic=f.aic - M.fit_calling(aw, y, "logistic").aic))
+for phi in (0.8, 0.6, 0.5):
+    f = M.fit_calling(a / phi, y, "vd")
+    rows.append(dict(check=f"cameras record a fraction {phi} of those present", c=f.params["c"], m=f.params["m"]))
+for sd in (1, 2, 3):
+    r = M.simex(a, y, sd, B=60, seed=2)
+    rows.append(dict(check=f"SIMEX, error s.d. {sd}", c=r["corrected"]["c"], m=r["corrected"]["m"]))
+sens = pd.DataFrame(rows).set_index("check")
+sens.round(3)""",
+"""md:* The **definition** of the audience matters little: c/b stays between about 0.38 and 0.46, and the VD stays within about 2 AIC units of the logistic curve.
+* A **proportional undercount** matters most. If the cameras missed a fifth of those present, c/b falls to about 0.37; if they missed half, to about 0.21.
+* **Classical error** works the other way, as regression dilution: correcting for it steepens the decline and raises c/b, to about 0.47, 0.53 and 0.60 for error s.d. of 1, 2 and 3. At s.d. 3 the extrapolated m falls below 0, outside the model, which suggests that heavy classical error could also account for part of the low calling of lone arrivals.
+
+## Summary
+
+* The **volunteer's dilemma fits** calling against audience size as well as a descriptive logistic curve, and the more general redundancy family settles exactly on the VD (q = 0).
+* **c/b ≈ 0.45**. With individuals resampled, the 90% interval is roughly 0.30 to 0.65. Plausible measurement error moves it from about 0.2 (proportional undercount by half) to about 0.6 (classical error of ±3 individuals). So calling costs a mangabey somewhere between a fifth and two thirds of what it gains when the snake's location is known. Like n in the microbial cases, c/b is identified only up to how well group size is measured.
+* **Surprises.** (i) A pure VD with the recorded audience is rejected outright: lone arrivals call only 40% of the time, whereas the VD predicts they always call. The model needs about one unrecorded individual, or a lower benefit when nobody is around to warn. (ii) Audience size alone does not separate the VD from a linear benefit with variable costs; the evidence for redundancy comes from the drop in calling after a call has been heard. (iii) Individuals differ much more than the symmetric equilibrium allows, and the median individual behaves as if c/b were about 0.67. (iv) The deposited audience variable counts others at arrival, not at detection as described.
+* **Comparison with the microbial cases.** As with growth of mixtures, the shape of the response pins down the benefit function (here a single threshold, k = 1), while the absolute cost depends on how well group size is known.""",
+])
+
 for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("02_fitting_mixed_population_data.ipynb", nb2),
                    ("03_gore2009_reanalysis.ipynb", nb3),
                    ("04_wellmixed_karolyi_scheuring.ipynb", nb4),
                    ("05_chuang_simpson_and_saturation.ipynb", nb5),
                    ("06_llm_agents.ipynb", nb6),
-                   ("07_archetti2015_igf2.ipynb", nb7)]:
+                   ("07_archetti2015_igf2.ipynb", nb7),
+                   ("10_mielke2019_reanalysis.ipynb", nb10)]:
     if ONLY and not any(name.startswith(k) for k in ONLY):
         continue
     nbf.write(book, OUT / name)
