@@ -115,7 +115,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`), R (`r/tutorials/NN_*.Rmd`) and
-Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 10 are Python only
+Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 12 are Python only
 (the R and Mathematica ports of tutorials 7 and 8 are still to do).
 
 | notebook | content |
@@ -130,6 +130,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 10 are
 | `tutorials/08_maclean2010_reanalysis.ipynb` | **Python only for now** (R and Mathematica ports to do). MacLean et al. (2010): yield and relative fitness of yeast invertase mixtures; linear null, what is identifiable, and two exact cost bounds that rule out every non-decreasing benefit |
 | `tutorials/09_smith2010_reanalysis.ipynb` | **Python only.** Smith et al. (2010), *Myxococcus* cooperators and cheaters: log-scale fits of type-specific fitness with shared or genotype-specific benefit; conclusions checked against their generalised Hamilton's rule; random groups vs island model at the same relatedness |
 | `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
+| `tutorials/11_kennedy2021_reanalysis.ipynb` | **Python only.** Kennedy et al. (2021), *Polistes canadensis* paper wasps: a benefit curve from brood-transition data, diminishing returns to helping against the worker-to-brood ratio, and what the fitted shape predicts about workers drifting between colonies |
 | `tutorials/12_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
 
 ## Applications: LLM agents
@@ -280,6 +281,12 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   fit needs about one unrecorded individual per audience. Audience size alone does not
   separate the volunteer's dilemma from a linear benefit with variable costs; the drop in
   calling after a call has been heard does.
+* **Kennedy et al. 2021** (notebook 11, *Polistes* wasps). From the paper's own brood
+  transitions, per-brood productivity is a concave function of the worker-to-brood ratio
+  (power α ≈ 0.8; the authors' family gives T ≈ 3, the value they assumed), once the curve
+  is anchored at zero workers and declining colonies are set aside. The curvature is only
+  loosely identified, and families that fit equally well disagree about whether helping a
+  less related colony pays: the answer depends on the curve at low worker-to-brood ratios.
 * **Ross-Gillespie et al. 2007** (notebook 12, Python only). *Pseudomonas* pyoverdine
   cheaters, with relative fitness from competition assays as the data. A saturating benefit
   in a well-mixed population reproduces the fall in cheater fitness with cheater frequency:
