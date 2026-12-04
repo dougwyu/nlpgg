@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 168 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 185 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | tests against values from the Python version (49 checks); `R CMD check` passes cleanly |
 | **Mathematica** | [`mathematica/`](mathematica/README.md) | `mathematica/*.nb` (tutorials 1–5) | tested in Mathematica 15.0.1: all five notebooks run without error messages, and the Gore fits agree with Python and R |
 
@@ -115,7 +115,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`), R (`r/tutorials/NN_*.Rmd`) and
-Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 11 are Python only
+Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 12 are Python only
 (the R and Mathematica ports of tutorials 7 and 8 are still to do).
 
 | notebook | content |
@@ -131,6 +131,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 11 are
 | `tutorials/09_smith2010_reanalysis.ipynb` | **Python only.** Smith et al. (2010), *Myxococcus* cooperators and cheaters: log-scale fits of type-specific fitness with shared or genotype-specific benefit; conclusions checked against their generalised Hamilton's rule; random groups vs island model at the same relatedness |
 | `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
 | `tutorials/11_kennedy2021_reanalysis.ipynb` | **Python only.** Kennedy et al. (2021), *Polistes canadensis* paper wasps: a benefit curve from brood-transition data, diminishing returns to helping against the worker-to-brood ratio, and what the fitted shape predicts about workers drifting between colonies |
+| `tutorials/12_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
 
 ## Applications: LLM agents
 
@@ -286,6 +287,13 @@ curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all th
   is anchored at zero workers and declining colonies are set aside. The curvature is only
   loosely identified, and families that fit equally well disagree about whether helping a
   less related colony pays: the answer depends on the curve at low worker-to-brood ratios.
+* **Ross-Gillespie et al. 2007** (notebook 12, Python only). *Pseudomonas* pyoverdine
+  cheaters, with relative fitness from competition assays as the data. A saturating benefit
+  in a well-mixed population reproduces the fall in cheater fitness with cheater frequency:
+  much better than the linear null for strain pair A (ΔAIC ≈ 23), less decisively for C,
+  and not needed for B. Relative fitness alone identifies the equilibria and the sign of
+  the benefit's curvature, but not the cost or the group size. The paper's
+  cooperation-dependent growth mechanism fits about as well as the linear null.
 
 ## Data
 
@@ -294,8 +302,7 @@ PDFs (exact plotted coordinates, calibrated against axis ticks), not digitised b
 each CSV has a `source` column. `data/README.md` lists the files, the CSV templates for
 your own data, and candidate datasets still to add. The extractor is `dev/vecfig.py`.
 
-Published papers being considered for reanalysis next (Ross-Gillespie et al. 2007,
-Smith et al. 2010, Mielke et al. 2019, Kennedy et al. 2021, Sanchez & Gore 2013), with notes on data
+Published papers being considered for reanalysis next (Smith et al. 2010, Mielke et al. 2019, Kennedy et al. 2021, Sanchez & Gore 2013), with notes on data
 availability and open decisions, are tracked in [TODO.md](TODO.md). Recent changes are in [NEWS.md](NEWS.md).
 
 ## Contributing

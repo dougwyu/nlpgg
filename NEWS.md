@@ -3,6 +3,12 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-12-04
+
+* **`pdfplumber` is now in the `dev` extras.** `tests/test_maclean2010.py` and the
+  extraction scripts in `dev/` (`vecfig.py`, `extract_maclean2010.py`,
+  `extract_smith2010.py`) need it; without it `pip install -e ".[dev]"` left one test failing.
+
 ## 2026-12-03
 
 ### MacLean et al. (2010) reanalysis (Python only)
@@ -70,6 +76,26 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
   from the paper's supplementary files by `dev/kennedy2021_extract.py`) and
   `data/kennedy2021_benefit_curve.csv` (the binned benefit curve, template format), also in
   `r/inst/extdata/`.
+
+### Ross-Gillespie et al. 2007 reanalysis (tutorial 12)
+
+* **New: tutorial 12** (`tutorials/12_rossgillespie2007_reanalysis.ipynb`, Python only):
+  *Pseudomonas* pyoverdine cheaters run through the usual workflow (data, linear null vs
+  saturating benefit, what relative fitness alone identifies), with a comparison against
+  the paper's growth and structure models.
+* **New: `fit_log_relative_fitness()`** fits the log relative fitness of defectors from
+  competition assays, ln v = −A β(x); `log_relative_fitness_curve()` gives its predictions,
+  `type_fitness_from_competition()` turns relative fitness plus final density into each
+  type's log fold growth for `fit_type_fitness()`, and `theory.equivalent_log_relative_fits()`
+  returns the exact family of fits that relative fitness cannot tell apart (the equilibria
+  are the same in all of them; the cost is not). Python only for now; R and Mathematica
+  have not been updated.
+* **New data:** `data/rossgillespie2007_fig3a_relative_fitness.csv`,
+  `..._fig3b_productivity.csv`, `..._fig4a_relative_fitness.csv` and
+  `..._fig4b_productivity.csv`, also in `r/inst/extdata/`. The figures are raster images,
+  so markers were located by fitting discs to the pixels (`dev/rasterdots.py`,
+  `dev/extract_rossgillespie2007.py`); refitting the published regressions reproduces their
+  exponents.
 
 ## 2026-11-29
 

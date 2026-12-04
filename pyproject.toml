@@ -15,7 +15,7 @@ authors = [
 dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "pandas>=2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "nbclient", "nbformat", "ipykernel"]
+dev = ["pytest", "jupyter", "nbclient", "nbformat", "ipykernel", "pdfplumber"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
