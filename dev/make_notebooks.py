@@ -1771,6 +1771,251 @@ print(pd.DataFrame({"n": ns[:8], "r1": (1 / ns[:8]).round(3),
 nbf.write(nb9, OUT / "09_smith2010_reanalysis.ipynb")
 print("written", OUT / "09_smith2010_reanalysis.ipynb")
 
+# ---------------------------------------------------------------- 11
+# Kept self-contained (its own write call), like tutorial 09.
+nb11 = nb([
+"""md:# 11. Kennedy et al. (2021): diminishing returns to helping in paper wasps
+
+Kennedy, Sumner, Botha, Welton, Higginson & Radford (2021) *Diminishing returns drive altruists to help extended family*. Nature Ecology & Evolution 5:468-479, doi:10.1038/s41559-020-01382-z. **Python only**; there is no R version of this tutorial yet.
+
+In the Neotropical paper wasp *Polistes canadensis*, many workers "drift" between colonies and help rear brood to which they are less related. Kennedy et al. argue that diminishing returns to helping make this adaptive. On a colony that already has many workers per brood cell, one more worker adds little, so a worker can gain more inclusive fitness on a less related colony that is short of workers. They tracked more than 20,000 brood cells on 91 wild colonies in Panama and modelled brood development as a Markov chain whose transition rates depend on worker number, worker-to-brood ratio and brood-cell emptiness.
+
+This is a supporting example, not a reinterpretation. We apply the same NLPGG workflow as in the microbial tutorials to the published transition data and ask three things. Is the benefit of helping a diminishing-returns curve? How strongly? And what does the fitted shape predict about drifting?
+
+* **Data:** `data/kennedy2021_brood_transitions.csv`, the 471 colony-observations (85 colonies) behind the paper's payoff model. Each row gives the number of brood cells that moved between each pair of developmental states during a 5-day interval. The file was reformatted from the paper's supplementary files by `dev/kennedy2021_extract.py`, with values unchanged.
+* `data/kennedy2021_benefit_curve.csv` is the binned benefit curve derived below, in the format of `data/templates/benefit_curve_template.csv`.""",
+SETUP + """
+import pandas as pd
+from scipy.optimize import least_squares
+from nlpgg.fit import _aic""",
+"""md:## The data
+
+Brood states are 1 egg, 2-6 larval stages, 7 pupa, 8 new adult and 9 death; 8 and 9 are absorbing. `females` is the female group size interpolated from night censuses, and `brood` is the number of prepupal brood cells (states 1-6). The worker-to-brood ratio is ψ = females / brood, as in the authors' code (their `femaleELratio`).""",
+"""D = pd.read_csv("../data/kennedy2021_brood_transitions.csv")
+NCOLS = [c for c in D if c.startswith("n_")]
+IJ = [tuple(int(v) - 1 for v in c.split("_")[1:]) for c in NCOLS]
+E = np.zeros((len(D), 9, 9))
+for c, (i, j) in zip(NCOLS, IJ):
+    E[:, i, j] = D[c]
+print(f"{len(D)} colony-observations on {D.colony.nunique()} colonies, "
+      f"{int(E.sum()):,} brood transitions (the paper reports 123,116)")
+D[["females", "brood", "psi", "prop_empty"]].describe().round(3)""",
+"""md:## From transitions to a benefit
+
+We follow the paper's Methods ('Expected time to adulthood'). A transition to death is sent back to the egg state, so that variation between queens in re-laying does not count. The expected number of 5-day steps from egg to adult is then the first row sum of the fundamental matrix (I - Q)<sup>-1</sup> over the transient states 1-7. The inverse of that time (eMFPT, in days) is the **per-brood productivity** f: new adults per brood cell per day.
+
+Whole-colony productivity is B f(W / B) for W workers and B brood (the paper's Fig. 3c). If f depends only on the ratio ψ = W / B, adding one worker to a colony raises its productivity by
+
+∂[B f(W / B)] / ∂W = f′(ψ).
+
+This is the paper's "payoff" (its Fig. 3e), the benefit b in Hamilton's rule. So the shape of f(ψ) is the whole question. A linear f means every worker adds the same amount, like the linear public goods game. A concave f means diminishing returns.
+
+One colony-observation has too few cells in some states to estimate a chain, so we pool the transitions of all colony-observations within a bin of ψ.""",
+"""def per_brood_rate(C):
+    \"\"\"New adults per brood cell per day from pooled 9x9 counts (death sent back to egg).\"\"\"
+    C = np.array(C, float)
+    C[:, 0] += C[:, 8]
+    C[:, 8] = 0
+    P = C[:7] / C[:7].sum(1, keepdims=True)
+    return 1 / (5 * np.linalg.inv(np.eye(7) - P[:, :7])[0].sum())
+
+
+def binned_curve(rows, nbins=10, edges=None):
+    \"\"\"Mean psi and pooled per-brood rate in equal-count bins of psi.\"\"\"
+    psi = D.psi.to_numpy()[rows]
+    if edges is None:
+        edges = np.quantile(psi, np.linspace(0, 1, nbins + 1))
+    b = np.digitize(psi, edges[1:-1])
+    x = np.array([psi[b == k].mean() for k in range(len(edges) - 1)])
+    y = np.array([per_brood_rate(E[rows][b == k].sum(0)) for k in range(len(edges) - 1)])
+    return x, y
+
+
+print(f"all colonies pooled: eMFPT = {1 / per_brood_rate(E.sum(0)):.0f} days")
+everyone = np.arange(len(D))
+x_all, y_all = binned_curve(everyone, nbins=12)
+edges_all = np.quantile(D.psi, np.linspace(0, 1, 13))
+empty_all = [D.prop_empty[(D.psi >= a) & (D.psi <= b)].mean() for a, b in zip(edges_all[:-1], edges_all[1:])]
+plt.figure(figsize=(6, 3.6))
+sc = plt.scatter(x_all, y_all, c=empty_all, cmap="viridis", s=40)
+plt.colorbar(sc, label="mean proportion of empty cells")
+plt.xlabel("worker-to-brood ratio ψ"); plt.ylabel("new adults per brood cell per day")
+plt.title("all 471 colony-observations, 12 bins");""",
+"""md:Productivity rises with ψ up to about 0.3 and then falls. The highest bin is made up of colonies with many empty cells (yellow). Such colonies are in decline, losing brood faster than workers, so they have a high ratio and poor brood survival for reasons unrelated to how much each worker helps. Across colony-observations, ψ and emptiness are strongly correlated (shown below). The paper deals with this by including emptiness as a predictor and predicting at its mean. Here we keep the colony-observations with fewer than 20% empty cells, and test this choice at the end.""",
+"""print(f"correlation of psi with emptiness: {np.corrcoef(D.psi, D.prop_empty)[0, 1]:.2f}")
+keep = np.flatnonzero(D.prop_empty < 0.2)
+print(f"kept {keep.size} of {len(D)} colony-observations on {D.colony[keep].nunique()} colonies")
+edges = np.quantile(D.psi[keep], np.linspace(0, 1, 11))
+x, y = binned_curve(keep, edges=edges)
+curve = pd.read_csv("../data/kennedy2021_benefit_curve.csv")
+assert np.allclose(x, curve.psi, atol=1e-6) and np.allclose(y, curve.y, atol=1e-6)
+curve.drop(columns="source")""",
+"""md:`y_lo` and `y_hi` are 95% intervals from a bootstrap that resamples whole colonies, because the colony-observations of one colony are not independent.
+
+## Mapping ψ onto the package's i/n
+
+`fit_benefit_curve` expects a benefit measured at i cooperators out of n. The linear, power and logistic benefits depend only on i/n, so we set **i/n = ψ**. This normalises the benefit to 1 at one worker per brood cell, the upper end of the paper's model (0 < ψ ≤ 1). The group size n = 100 is just a unit, and any other n gives the same fit (shown below). First, the fit straight out of the box:""",
+"""n = 100
+for kind, f, dA in nlpgg.compare_models(nlpgg.fit_benefit_curve, x * n, y, n=n):
+    print(f"{kind:9s} ΔAIC = {dA:4.1f}  ",
+          {k: f"{v:.3g} ± {f.stderr[k]:.2g}" for k, v in f.params.items()})""",
+"""md:The power fit runs to α → 0 with an intercept far below zero and enormous standard errors. The reason is that `fit_benefit_curve` estimates a free intercept y0, and the data contain no points below ψ ≈ 0.1. For small α, ψ<sup>α</sup> ≈ 1 + α ln ψ, so the power family becomes a log curve, and the intercept is pure extrapolation. AIC cannot rank shapes that disagree only where there are no data.
+
+Biology fixes the intercept: with no workers, no brood are reared, so f(0) = 0. `fit_benefit_curve` has no option to fix y0, so we fit y = A b(ψ) directly. We use the package's benefit functions, the same least squares and the same AIC (`nlpgg.fit._aic`). We also add the authors' own family, b(ψ) = 1 - (1 - ψ)<sup>T</sup>. This is their K = 1 - (1 - h)<sup>T</sup>, with the help per brood cell h taken to be ψ. T = 1 is linear, and larger T means stronger diminishing returns. The paper assumed T = 3 in its simulations and T = 4 in its worked example.""",
+"""FAMILIES = {  # params, start, lower, upper
+    "linear": ([], [], [], []),
+    "power": (["alpha"], [0.5], [1e-3], [10.0]),
+    "logistic": (["h", "s"], [0.3, 10.0], [-0.5, 1e-3], [1.5, 200.0]),
+    "kennedy": (["T"], [3.0], [1.0], [200.0]),
+}
+
+
+def bfun(kind, theta):
+    \"\"\"Benefit b(psi), normalised to b(1) = 1.\"\"\"
+    if kind == "kennedy":
+        return lambda psi: 1 - (1 - np.asarray(psi)) ** theta[0]
+    b = make_benefit(kind, **dict(zip(FAMILIES[kind][0], theta)))
+    return lambda psi: b(np.asarray(psi) * n, n)
+
+
+def fit_anchored(kind, x, y):
+    \"\"\"Least-squares fit of y = A b(psi), i.e. y0 fixed at 0.\"\"\"
+    names, start, lo, hi = FAMILIES[kind]
+    A0 = y.max() / bfun(kind, start)(x.max())
+    res = least_squares(lambda p: p[0] * bfun(kind, p[1:])(x) - y, [A0] + start,
+                        bounds=([1e-9] + lo, [np.inf] + hi))
+    s2 = 2 * res.cost / max(len(y) - res.x.size, 1)
+    se = np.sqrt(np.diag(np.linalg.pinv(res.jac.T @ res.jac) * s2))
+    return dict(kind=kind, theta=res.x, se=se, names=["A"] + names,
+                aic=_aic(2 * res.cost, len(y), res.x.size), b=bfun(kind, res.x[1:]))
+
+
+fits = {k: fit_anchored(k, x, y) for k in FAMILIES}
+best = min(f["aic"] for f in fits.values())
+pd.DataFrame([{"family": k, "ΔAIC": round(f["aic"] - best, 2),
+               **{p: f"{v:.3g} ± {s:.2g}" for p, v, s in zip(f["names"], f["theta"], f["se"])}}
+              for k, f in sorted(fits.items(), key=lambda t: t[1]["aic"])]).fillna("")""",
+"""md:With the intercept anchored, every saturating family fits better than linear, and the estimates make biological sense. The power exponent is α ≈ 0.8, below 1, which means concave. The authors' family gives T ≈ 3, which is the strength of diminishing returns the paper *assumed*, now estimated from its own data. The logistic is best by AIC. Its inflection at ψ ≈ 0.12 sits inside the data, so it describes slightly accelerating returns among the most understaffed colonies, then saturation.
+
+But the margins are small. With 10 points, ΔAIC over linear is 4.7 for the logistic, 1.9 for the authors' family and only 0.5 for the power, and the standard errors are wide. A bootstrap that resamples colonies shows how well the shape is pinned down:""",
+"""def bootstrap(reps=500, seed=1):
+    rng = np.random.default_rng(seed)
+    cols = D.colony[keep].unique()
+    out = []
+    for _ in range(reps):
+        pick = np.concatenate([keep[D.colony.to_numpy()[keep] == c] for c in rng.choice(cols, cols.size)])
+        xb, yb = binned_curve(pick, edges=edges)
+        fb = {k: fit_anchored(k, xb, yb) for k in FAMILIES}
+        out.append(dict(alpha=fb["power"]["theta"][1], T=fb["kennedy"]["theta"][1],
+                        h=fb["logistic"]["theta"][1], s=fb["logistic"]["theta"][2],
+                        **{f"{k}_beats_linear": fb[k]["aic"] < fb["linear"]["aic"] - 2
+                           for k in ("power", "kennedy", "logistic")},
+                        fits=fb))
+    return pd.DataFrame(out)
+
+
+boot = bootstrap()
+print(boot[["alpha", "T", "h", "s"]].quantile([0.025, 0.5, 0.975]).round(3))
+print("\\nshare of resamples in which a family beats linear by ΔAIC > 2:")
+print(boot.filter(like="beats").mean().round(2).to_string())""",
+"""xs = np.linspace(0, 0.6, 300)
+lo_hi = [curve.y - curve.y_lo, curve.y_hi - curve.y]
+fig, ax = plt.subplots(figsize=(6.5, 4))
+grey = np.flatnonzero(D.prop_empty >= 0.2)
+xg, yg = binned_curve(grey, nbins=4)
+ax.plot(xg, yg, "s", color="grey", mfc="none", label="colonies ≥ 20% empty (not fitted)")
+ax.errorbar(curve.psi, curve.y, yerr=lo_hi, fmt="ko", capsize=2, label="colonies < 20% empty")
+for k, f in fits.items():
+    ax.plot(xs, f["theta"][0] * f["b"](xs), label=f"{k} (ΔAIC {f['aic'] - best:.1f})")
+ax.set_xlabel("worker-to-brood ratio ψ"); ax.set_ylabel("new adults per brood cell per day")
+ax.set_xlim(0, 0.6); ax.set_ylim(0, 0.03); ax.legend(frameon=False, fontsize=8);""",
+"""md:## What can and cannot be identified
+
+Within the data (ψ from 0.1 to 0.3) the four curves are almost indistinguishable. They part company only below and above it.
+
+* **The shape** (α, T, or h and s, in units of ψ) is identified, but only loosely. In the bootstrap, the 95% interval for α is 0.55 to 1.05, and for T it is 1.0 to 5.9. A saturating family beats linear by more than 2 AIC units in only 18% to 37% of resamples. In some resamples the logistic inflection moves below zero, and that curve is then concave throughout. With the intercept free, the shape is not identified at all.
+* **The scale A** is identified, but it is the productivity at ψ = 1, well beyond the data.
+* **The group size n is not identified at all**, and here it is not even defined. The abscissa is a ratio, and n only sets the unit in which i is counted:""",
+"""for nn in (10, 100, 1000):
+    f = nlpgg.fit_benefit_curve(x * nn, y, n=nn, kind="logistic")
+    print(f"n = {nn:4d}: AIC = {f.aic:.3f}, h = {f.params['h']:.4f}, s = {f.params['s']:.3f}")""",
+"""md:* **The cost c of helping is not in these data at all.** The data say what a worker gives the brood, not what it gives up. A worker's cost could be forgone reproduction, or survival spent foraging. So the equilibrium of a within-colony helping game cannot be computed from them, only mapped over assumed costs (`conclusion_map`). Relatedness, which Hamilton's rule also needs, comes from the paper's genetic estimates, not from these data.
+
+## What the shape predicts about drifting
+
+A worker gains by moving from its home colony (ratio ψ<sub>1</sub>, relatedness r<sub>1</sub> to the brood) to a partner colony (ψ<sub>2</sub>, r<sub>2</sub>) if r<sub>2</sub> f′(ψ<sub>2</sub>) > r<sub>1</sub> f′(ψ<sub>1</sub>). So drifting pays if the relative relatedness d = r<sub>2</sub>/r<sub>1</sub> exceeds
+
+d* = f′(ψ<sub>1</sub>) / f′(ψ<sub>2</sub>).
+
+d* is 1 for a linear benefit, so drifting never pays. The more concave the benefit, the smaller d* becomes. Take a well-staffed home colony at the 90th percentile of ψ and an understaffed partner at the 10th percentile. For comparison, the paper cites r = 0.56 at home and r = 0.19 on partner colonies, a ratio of d = 0.34. A partner colony founded by the home queen's sister gives d ≈ 1/2.""",
+"""psi1, psi2 = np.quantile(D.psi[keep], [0.9, 0.1])
+print(f"home psi1 = {psi1:.3f}, partner psi2 = {psi2:.3f}")
+
+
+def dstar(f, h=1e-4):
+    fp = lambda p: (f["b"](p + h) - f["b"](p - h)) / (2 * h)
+    return fp(psi1) / fp(psi2)
+
+
+rows = []
+for k in ("power", "kennedy", "logistic"):
+    ds = np.array([dstar(fb[k]) for fb in boot.fits])
+    rows.append(dict(family=k, d_star=round(dstar(fits[k]), 3),
+                     ci_95=f"{np.quantile(ds, 0.025):.3f} to {np.quantile(ds, 0.975):.3f}",
+                     drift_pays_at_d_0_34=f"{np.mean(ds < 0.34):.0%} of resamples",
+                     drift_pays_at_d_0_5=f"{np.mean(ds < 0.5):.0%} of resamples"))
+pd.DataFrame(rows)""",
+"""md:This is where the shape matters, and where the data cannot decide. Under the power and the authors' families, the marginal payoff differs by less than a factor of two between understaffed and well-staffed colonies. That gap is too small for drifting to pay at d = 0.34, and usually also at d = 1/2. The logistic family fits the same points as well or better, but because its inflection lies inside the data, its marginal payoffs differ by a much larger factor. Drifting then pays at d = 0.34 in about half of the resamples, and at d = 1/2 in most. The three families make nearly the same predictions about the brood, yet they disagree about the behaviour. Pinning the answer down needs data at low ψ, where the families part company.
+
+The paper's equation (3) gives the evolutionarily stable fraction y* of worker effort sent to a partner colony. The fitted T can replace the assumed one, using the paper's worked example: home ψ = 1, a partner with half the workforce (g = 1/2), d = 1/2, x = 3/4 of females are workers and a sex ratio z = 1/4. With T = 4 this reproduces the paper's y* = 0.132.""",
+"""def y_star(T, d=0.5, g=0.5, psi=1.0, x=0.75, z=0.25):
+    q = d ** (1 / (T - 1))
+    return max(0.0, (1 - q * g - (1 - q) / (psi * x * (1 - z))) / (1 + q))
+
+
+T_boot = boot["T"].to_numpy()
+ys = np.array([y_star(t) if t > 1.001 else 0.0 for t in T_boot])
+print(f"paper, assumed T = 4: y* = {y_star(4):.3f}")
+print(f"fitted T = {fits['kennedy']['theta'][1]:.2f}: y* = {y_star(fits['kennedy']['theta'][1]):.3f} "
+      f"(95% bootstrap interval {np.quantile(ys, 0.025):.3f} to {np.quantile(ys, 0.975):.3f})")""",
+"""md:With the fitted T, the paper's model still predicts some cooperative drifting, about half as much as with the assumed T = 4 (y* ≈ 0.07 rather than 0.13). The interval is wide, though, and it includes no drifting at all (T close to 1). The worked example also assumes a home colony at ψ = 1, far above any colony that is not in decline.
+
+## Does the ratio alone set productivity?
+
+The mapping above assumes that f depends on W/B only. The paper's model also has a separate effect of worker number. Split the colonies at the median brood number and refit each half:""",
+"""med = D.brood[keep].median()
+rows = []
+fig, ax = plt.subplots(figsize=(5.5, 3.6))
+for name, sub in [("brood < median", keep[D.brood.to_numpy()[keep] < med]),
+                  ("brood ≥ median", keep[D.brood.to_numpy()[keep] >= med])]:
+    xb, yb = binned_curve(sub, nbins=6)
+    ax.plot(xb, yb, "o-", label=name)
+    rows.append(dict(half=name, alpha=round(fit_anchored("power", xb, yb)["theta"][1], 2),
+                     T=round(fit_anchored("kennedy", xb, yb)["theta"][1], 2)))
+ax.set_xlabel("worker-to-brood ratio ψ"); ax.set_ylabel("new adults per brood cell per day")
+ax.legend(frameon=False)
+pd.DataFrame(rows)""",
+"""md:Both halves have a similar curvature, but at the same ratio the larger colonies rear brood faster. This is the separate worker-number effect in the paper's model (its Extended Data Fig. 4). So f(ψ) is an average over colony sizes, and the ratio is not the whole story.
+
+Finally, the 20% emptiness cut-off. If no declining colonies are excluded, the saturating families beat linear far more strongly, but that is because the fall at high ψ comes from declining colonies, not from diminishing returns:""",
+"""for label, rows_ in [("all colonies", everyone), ("< 5% empty", np.flatnonzero(D.prop_empty < 0.05)),
+                     ("< 20% empty (used above)", keep)]:
+    xb, yb = binned_curve(rows_, nbins=10)
+    fb = {k: fit_anchored(k, xb, yb) for k in FAMILIES}
+    print(f"{label:26s} ΔAIC(linear - best) = {fb['linear']['aic'] - min(f['aic'] for f in fb.values()):5.1f}, "
+          f"alpha = {fb['power']['theta'][1]:.2f}, T = {fb['kennedy']['theta'][1]:.2f}")""",
+"""md:## Summary
+
+* The NLPGG workflow recovers the paper's diminishing returns from its own transition data. Per-brood productivity is a concave function of the worker-to-brood ratio, with α ≈ 0.8 for a power benefit and T ≈ 3 for the authors' family. That matches the T = 3 to 4 the paper assumed.
+* The curvature is only loosely identified. A saturating family beats linear by more than 2 AIC units in only a fifth to a third of the bootstrap resamples, and the interval for α reaches 1. The free-intercept fit is degenerate until biology anchors f(0) = 0.
+* Neither n nor c can be identified from a benefit curve. n is only a unit here, and the data contain no cost of helping.
+* The fit adds a quantitative prediction: how much richer in workers a home colony must be before helping a less related colony pays. Between typical understaffed and well-staffed colonies, the power and authors' families say drifting does not pay at the relatedness the paper reports, and the logistic says it often does. All three fit the brood data almost equally well. The answer depends on the curve's shape at low ψ, where there are few data, so that is where new measurements would be most informative.
+* With the fitted T, the paper's own model predicts about half the drifting of its worked example (y* ≈ 0.07 rather than 0.13), with an interval that includes zero.""",
+])
+if not ONLY or any("11_kennedy2021_reanalysis.ipynb".startswith(k) for k in ONLY):
+    nbf.write(nb11, OUT / "11_kennedy2021_reanalysis.ipynb")
+    print("written", OUT / "11_kennedy2021_reanalysis.ipynb")
+
 # ---------------------------------------------------------------- 12
 # Kept as its own block with its own write call, after the loop above, so that it
 # merges cleanly with other tutorials added in parallel.

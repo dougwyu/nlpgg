@@ -3,6 +3,12 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-12-04
+
+* **`pdfplumber` is now in the `dev` extras.** `tests/test_maclean2010.py` and the
+  extraction scripts in `dev/` (`vecfig.py`, `extract_maclean2010.py`,
+  `extract_smith2010.py`) need it; without it `pip install -e ".[dev]"` left one test failing.
+
 ## 2026-12-03
 
 ### MacLean et al. (2010) reanalysis (Python only)
@@ -57,6 +63,19 @@ Changes to nlpgg, newest first. Python, R and Mathematica are versioned together
   *Myxococcus* cooperators and cheaters, with the conclusions checked against the
   authors' generalised Hamilton's rule (their model, refitted from the digitised figure,
   reproduces their F statistics, cost, inclusive fitness effect and Fig. 3A).
+
+### Kennedy et al. 2021 re-analysis (tutorial 11, Python only)
+
+* **New tutorial `11_kennedy2021_reanalysis.ipynb`** on *Polistes canadensis* paper wasps
+  (Kennedy, Sumner, Botha, Welton, Higginson & Radford 2021 *Nat Ecol Evol* 5:468).
+  Per-brood productivity is computed from the published brood-transition counts as a
+  Markov chain, then fitted against the worker-to-brood ratio with i/n = ψ. With the
+  intercept fixed at zero the benefit is concave (power α ≈ 0.8, the authors' family
+  T ≈ 3), but only loosely identified; n and c are not identifiable from these data.
+* **New data:** `data/kennedy2021_brood_transitions.csv` (471 colony-observations, reformatted
+  from the paper's supplementary files by `dev/kennedy2021_extract.py`) and
+  `data/kennedy2021_benefit_curve.csv` (the binned benefit curve, template format), also in
+  `r/inst/extdata/`.
 
 ### Ross-Gillespie et al. 2007 reanalysis (tutorial 12)
 
