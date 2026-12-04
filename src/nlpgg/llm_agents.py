@@ -87,14 +87,22 @@ def predict(game: str, N: int = 30, b: float = 10, c: float = 1, k: float = 15,
     Returns a dict with ``x_star`` (largest stable interior cooperation
     probability, NaN if none), ``stable`` and ``unstable`` (all rest points),
     ``bistable`` (universal defection also stable) and a text ``prediction``.
+
+    In the linear game (``npd``) one's own contribution returns b/N to oneself, so
+    defection is dominant when c/b > 1/N, cooperation when c/b < 1/N, and at
+    c/b = 1/N the choice makes no difference to one's payoff (neutral).
     """
-    eqs = dyn.equilibria(benefit_function(game, N, k, s), N, c / b)
+    try:
+        eqs = dyn.equilibria(benefit_function(game, N, k, s), N, c / b)
+    except dyn.NeutralDynamicsError:
+        return {"x_star": float("nan"), "stable": [], "unstable": [], "bistable": False,
+                "prediction": "neutral: cooperating neither gains nor loses (c/b = 1/N)"}
     stable = [e.x for e in eqs if e.stable]
     unstable = [e.x for e in eqs if not e.stable]
     interior = [x for x in stable if 0 < x < 1]
     x0 = eqs[0].stable
     if game == "npd":
-        text = "defect (dominant strategy)"
+        text = "cooperate (dominant strategy)" if eqs[-1].stable else "defect (dominant strategy)"
     elif interior:
         text = f"mixed: cooperate with probability {max(interior):.3f}"
         if x0:

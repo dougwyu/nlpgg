@@ -17,5 +17,6 @@ phase_table(b, n, costs)
 data frame with one row per cost
 }
 \description{
-Equilibria for each cost in a vector of costs
+A cost at which the dynamics are neutral (see \code{equilibria_of}) gives a row with
+\code{neutral = TRUE}, empty interior columns and neither boundary stable.
 }

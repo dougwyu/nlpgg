@@ -20,6 +20,12 @@ dynamics.
 * ``slope_rule`` / ``rest_points_from_growth_curve``: rest points are where the growth
   curve of mixtures has slope (n - 1) x (cost in the units of growth).  This needs no
   parametric benefit at all.
+* ``min_cost_from_yield`` and ``max_cost_at_rest_point``: two bounds on the cost that
+  hold for every non-decreasing benefit and every group size.  Mean fitness can fall
+  by at most c per unit of producer frequency, so a large drop in the yield of
+  mixtures needs a large cost; a stable mixture at x* needs c <= max(x*, 1 - x*).
+  Data that need both a steep drop and a stable mixture near 1/2 rule out every
+  non-decreasing benefit with a constant cost.
 * ``equivalent_fits``: mixture growth alone cannot separate the cost from a linear
   part of the benefit.  For a mean-fitness fit this returns the exact one-parameter
   family of (benefit, scale, cost) that reproduces the fitted growth curve to machine
@@ -27,6 +33,8 @@ dynamics.
 * ``critical_group_size`` and the large-group rules ``n_max_logistic`` and
   ``n_max_threshold``: the largest group in which producers can persist, which grows
   as 1/c for a smooth benefit and as 1/c^2 for a step-like one.
+* ``volunteers_dilemma_equilibrium`` / ``volunteers_dilemma_cost``: the closed form
+  x* = 1 - c^(1/(n-1)) for the threshold benefit with k = 1, and its inverse.
 * ``aicc``, ``multistart`` and ``bootstrap_equilibria``: small-sample AIC, a
   multi-start wrapper for the Python fits (the R version already uses several starts)
   and a residual bootstrap for the predicted stable mixture.
@@ -82,9 +90,13 @@ def classify_outcome(b: BenefitFn, n: int, c: float, grid: int = 2001) -> int:
 
     Uses the rest points and their stability, so it is valid for any benefit;
     code 0 flags patterns outside the five cases (possible only when the gains are
-    not single-peaked, e.g. a double logistic, or exactly at a bifurcation).
+    not single-peaked, e.g. a double logistic, or exactly at a bifurcation, including
+    neutral dynamics such as a linear benefit with c = 1/n).
     """
-    eqs = dyn.equilibria(b, n, c, grid=grid)
+    try:
+        eqs = dyn.equilibria(b, n, c, grid=grid)
+    except dyn.NeutralDynamicsError:
+        return 0
     x0, x1 = eqs[0].stable, eqs[-1].stable
     inner = [e.stable for e in eqs if 0.0 < e.x < 1.0]
     if inner == [] and x0 and not x1:
@@ -269,6 +281,91 @@ def equivalent_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
     return out
 
 
+def min_cost_from_yield(x, w) -> float:
+    """Smallest cost c compatible with the yields ``w`` of mixtures at producer
+    fractions ``x``, for any non-decreasing benefit and any group size.
+
+    Yield is taken to be affine in mean fitness, w = a + A Wbar(x) with A > 0.
+    Since Wbar(x) = B_n[b](x) - c x and the Bernstein polynomial of a
+    non-decreasing b is non-decreasing, Wbar falls by at most c per unit of x,
+    while Wbar(1) - Wbar(0) = 1 - c.  So for x_a < x_b, with D = w(x_a) - w(x_b)
+    > 0 and Delta = w(1) - w(0) > 0,
+
+        D <= c (x_b - x_a) Delta / (1 - c),  i.e.  c >= D / (D + (x_b - x_a) Delta).
+
+    ``x`` must include 0 and 1.  Returns the largest bound over all pairs: 0 if
+    w never falls, 1 if it falls and w(1) <= w(0) (then c >= 1).
+    """
+    x = np.asarray(x, float)
+    w = np.asarray(w, float)
+    if not (np.isclose(x, 0).any() and np.isclose(x, 1).any()):
+        raise ValueError("x must include the pure populations, 0 and 1")
+    delta = w[np.isclose(x, 1)].mean() - w[np.isclose(x, 0)].mean()
+    best = 0.0
+    for i in range(x.size):
+        for j in range(x.size):
+            if x[i] < x[j] and w[i] > w[j]:
+                d = w[i] - w[j]
+                if delta <= 0:
+                    return 1.0
+                best = max(best, d / (d + (x[j] - x[i]) * delta))
+    return float(best)
+
+
+def max_cost_at_rest_point(x, n: int | None = None) -> float:
+    """Largest cost at which ``x`` can be an interior rest point, for any
+    non-decreasing benefit.
+
+    beta(x) = 0 needs c = sum_i p_{i,n-1}(x) (b(i+1) - b(i)), a weighted mean of
+    binomial probabilities with weights that are non-negative and sum to 1, so
+    c <= max_i p_{i,n-1}(x).  That maximum never increases with n (each binomial
+    probability is a mixture of two at n - 1), so over all group sizes the bound
+    is the n = 2 value, max(x, 1 - x).  Pass ``n`` for the bound at one group size.
+    """
+    x = float(x)
+    if n is None:
+        return max(x, 1 - x)
+    return float(dyn.binom_pmf(n - 1, np.array([x]))[0].max())
+
+
+def equivalent_log_relative_fits(fit, lams=np.linspace(-0.5, 2.0, 26)):
+    """Parameter sets that reproduce a ``fit_log_relative_fitness`` result *exactly*.
+
+    For lam > -1 with b'(j) = (b(j) + lam j/n)/(1 + lam) still non-decreasing,
+    c' = (c + lam/n)/(1 + lam) in [0, 1) and A' = A (1 + lam), the predicted
+    ln v = -A beta(x) is unchanged for every x, because beta' = beta / (1 + lam).
+    Unlike ``equivalent_fits`` (mixture growth), the equilibria are the same for
+    every member: relative fitness identifies where selection changes sign, not
+    the cost.
+
+    Each item: dict(lam, A, c, max_abs_difference, outcome, stable, unstable).
+    """
+    n = fit.n
+    bv = np.asarray(fit.benefit(np.arange(n + 1), n), float)
+    j = np.arange(n + 1)
+    p = fit.params
+    xs = np.linspace(0.0, 1.0, 201)
+    ref = -p["A"] * dyn.gradient(xs, fit.benefit, n, p["c"])
+    out = []
+    for lam in np.atleast_1d(lams):
+        lam = float(lam)
+        if lam <= -1:
+            continue
+        bp = (bv + lam * j / n) / (1 + lam)
+        cp = (p["c"] + lam / n) / (1 + lam)
+        if np.any(np.diff(bp) < -1e-12) or not (0 <= cp < 1):
+            continue
+        bf = (lambda bp_: (lambda i, m: bp_[np.asarray(i, int)]))(bp)
+        Ap = p["A"] * (1 + lam)
+        pred = -Ap * dyn.gradient(xs, bf, n, cp)
+        eqs = dyn.equilibria(bf, n, cp)
+        out.append(dict(lam=lam, A=Ap, c=cp, max_abs_difference=float(np.abs(pred - ref).max()),
+                        outcome=classify_outcome(bf, n, cp),
+                        stable=[e.x for e in eqs if e.stable and 0 < e.x < 1],
+                        unstable=[e.x for e in eqs if not e.stable and 0 < e.x < 1]))
+    return out
+
+
 # ----------------------------------------------------------------------------
 # group size
 # ----------------------------------------------------------------------------
@@ -308,6 +405,42 @@ def n_max_threshold(kappa: float, c: float) -> float:
     n_max ~ 1 / (2 pi c^2 kappa (1 - kappa))  (formal paper, Corollary 6).
     Grows as 1/c^2."""
     return float(1.0 / (2 * np.pi * c ** 2 * kappa * (1 - kappa)))
+
+
+# ----------------------------------------------------------------------------
+# volunteer's dilemma (threshold benefit with k = 1)
+# ----------------------------------------------------------------------------
+def volunteers_dilemma_equilibrium(n, c):
+    """Cooperator frequency at the stable rest point of the n-player volunteer's dilemma.
+
+    With the threshold benefit k = 1 (``make_benefit("threshold", k=1)``) only the
+    first cooperator matters, so the gradient of selection is
+    beta(x) = (1 - x)^(n-1) - c and the stable rest point is
+
+        x* = 1 - c^(1/(n-1)),   0 < c < 1,
+
+    which is also the probability of cooperating in the symmetric mixed Nash
+    equilibrium (Diekmann 1985; Archetti 2009).  Equivalently c = (1 - x*)^(n-1): the
+    cost equals the chance that none of the other n - 1 cooperates.
+
+    Vectorised over ``n`` and ``c``.  ``n`` may be non-integer (an effective group
+    size); ``n <= 1`` (alone) gives 1 for c < 1.  c <= 0 gives 1 and c >= 1 gives 0.
+    """
+    n = np.asarray(n, float)
+    c = np.asarray(c, float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        x = 1.0 - np.clip(c, 0.0, 1.0) ** (1.0 / np.maximum(n - 1.0, 1e-300))
+    x = np.where(n <= 1.0, 1.0, x)
+    x = np.where(c <= 0.0, 1.0, np.where(c >= 1.0, 0.0, x))
+    return x[()]
+
+
+def volunteers_dilemma_cost(n, x):
+    """Cost/benefit ratio c that makes ``x`` the volunteer's dilemma equilibrium in groups
+    of ``n``: c = (1 - x)^(n-1), the inverse of ``volunteers_dilemma_equilibrium``."""
+    n = np.asarray(n, float)
+    x = np.asarray(x, float)
+    return ((1.0 - x) ** (n - 1.0))[()]
 
 
 # ----------------------------------------------------------------------------

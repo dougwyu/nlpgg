@@ -36,13 +36,17 @@ def plot_fitnesses(b: BenefitFn, n: int, c: float, ax=None):
 
 
 def plot_conclusion_map(cmap_result: dict, ax=None):
-    """Heat map of outcome over (n, c) from ``fit.conclusion_map``."""
+    """Heat map of outcome over (n, c) from ``fit.conclusion_map``.
+
+    Neutral cells (code -1, e.g. a linear benefit at c = 1/n) are drawn white.
+    """
     from matplotlib.colors import ListedColormap
 
     ax = ax or plt.gca()
-    out = cmap_result["outcome"]
+    out = np.ma.masked_less(cmap_result["outcome"], 0)
     ns, cs = cmap_result["ns"], cmap_result["costs"]
     cm = ListedColormap(["#f2c14e", "#5b8def", "#9bd18b"])
+    cm.set_bad("white")
     ax.imshow(out, aspect="auto", origin="lower", cmap=cm, vmin=0, vmax=2,
               extent=[cs[0], cs[-1], -0.5, len(ns) - 0.5], interpolation="nearest")
     ax.set_yticks(range(len(ns)), [str(n) for n in ns])

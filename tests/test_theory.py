@@ -132,3 +132,38 @@ def test_bootstrap_type_fitness_is_tight():
     assert r["share_coexistence"] == 1.0
     lo, hi = r["interval_90"]
     assert lo < 0.651 < hi and hi - lo < 0.05
+
+
+def test_classify_outcome_neutral_linear_is_bifurcation_code_0():
+    assert th.classify_outcome(make_benefit("linear"), 10, 0.1) == 0
+    assert th.classify_outcome(make_benefit("linear"), 10, 0.05) == 5
+    assert th.classify_outcome(make_benefit("linear"), 10, 0.2) == 1
+
+
+def test_cost_bounds_hold_for_non_decreasing_benefits():
+    from nlpgg import theory as T
+    rng = np.random.default_rng(11)
+    xs = np.linspace(0, 1, 6)
+    for _ in range(40):
+        n = int(rng.integers(2, 12))
+        bv = np.r_[0, np.cumsum(rng.random(n) ** 3)]
+        bv /= bv[-1]
+        b = (lambda v: (lambda i, m: v[np.asarray(i, int)]))(bv)
+        c = float(rng.uniform(0, 0.95))
+        w = 3.0 + 2.0 * dyn.mean_fitness(xs, b, n, c)
+        assert T.min_cost_from_yield(xs, w) <= c + 1e-9
+        for e in dyn.equilibria(b, n, c):
+            if 0 < e.x < 1:
+                assert c <= T.max_cost_at_rest_point(e.x, n) + 1e-9
+                assert T.max_cost_at_rest_point(e.x, n) <= T.max_cost_at_rest_point(e.x) + 1e-12
+
+
+def test_min_cost_from_yield_edge_cases():
+    from nlpgg import theory as T
+    x = np.array([0, 0.5, 1])
+    assert T.min_cost_from_yield(x, [0, 1, 2]) == 0.0
+    assert T.min_cost_from_yield(x, [0, 2, 0]) == 1.0
+    # drop of 1 over 0.5 with a total gain of 1: c >= 1 / (1 + 0.5) = 2/3
+    assert T.min_cost_from_yield(x, [0, 2, 1]) == pytest.approx(2 / 3)
+    with pytest.raises(ValueError):
+        T.min_cost_from_yield([0.2, 0.5], [1, 2])

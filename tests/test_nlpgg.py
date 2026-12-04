@@ -147,3 +147,49 @@ def test_gore_fit_finds_global_optimum_with_alpha_fixed():
     chis = gore2009.histidine_costs(pd.read_csv(d / "growth_vs_histidine_supfig6.csv"))
     _, L = gore2009.fit_equilibria(eq, chis, fixed=dict(alpha=1.0), x0=[-1.5, 1, 0.01, -1])
     assert L == pytest.approx(199.0368, abs=1e-3)   # local Nelder-Mead stopped at 233
+
+
+# ---- linear benefit at c = 1/n: the gradient is identically zero (neutral) ----
+@pytest.mark.parametrize("n", [4, 5, 10, 20])
+def test_linear_at_c_equal_1_over_n_is_neutral(n):
+    # beta(x) = 1/n - c = 0 for every x; floating-point noise used to give hundreds of
+    # spurious rest points (n = 4, 5, 20) or a brentq ValueError (n = 10)
+    with pytest.raises(dyn.NeutralDynamicsError, match="neutral"):
+        dyn.equilibria(make_benefit("linear"), n, 1 / n)
+    assert issubclass(dyn.NeutralDynamicsError, ValueError)
+
+
+@pytest.mark.parametrize("n", [4, 5, 10, 20])
+def test_linear_next_to_c_equal_1_over_n_is_clean(n):
+    b = make_benefit("linear")
+    below = dyn.equilibria(b, n, 1 / n - 1e-6)      # cooperation pays: x = 1 stable
+    above = dyn.equilibria(b, n, 1 / n + 1e-6)      # Tragedy: x = 0 stable
+    assert [(e.x, e.stable) for e in below] == [(0.0, False), (1.0, True)]
+    assert [(e.x, e.stable) for e in above] == [(0.0, True), (1.0, False)]
+
+
+def test_conclusion_map_and_phase_table_mark_neutral_cells():
+    b = make_benefit("linear")
+    m = nlpgg.conclusion_map(b, ns=(5, 10), costs=[0.1, 0.2, 0.3])
+    assert m["outcome"].tolist() == [[2, -1, 0], [-1, 0, 0]]
+    rows = dyn.phase_table(b, 10, [0.05, 0.1, 0.2])
+    assert [r["neutral"] for r in rows] == [False, True, False]
+    assert rows[1]["stable_interior"] == [] and rows[1]["unstable_interior"] == []
+    assert rows[0]["x1_stable"] and rows[2]["x0_stable"]
+
+
+def test_gore_template_has_the_columns_the_fit_reads():
+    from pathlib import Path
+    import pandas as pd
+    root = Path(__file__).resolve().parents[1] / "data"
+    tmpl = pd.read_csv(root / "templates/gore2009_equilibria_template.csv")
+    data = pd.read_csv(root / "gore2009/equilibria_supfig12.csv")
+    assert list(tmpl.columns) == list(data.columns)
+    assert gore2009.predict_equilibria(tmpl, {}, -2.3, 0.15, 0.13, -2.0).size == 0
+
+
+def test_summary_of_a_neutral_linear_fit_says_neutral():
+    x = np.linspace(0, 1, 11)
+    w = 0.2 + 0.5 * x + 0.01 * np.sin(7 * x)          # any data: c = 1/n is fixed below
+    fit = nlpgg.fit_mean_fitness(x, w, n=10, c=0.1, kind="linear")
+    assert "equilibria: neutral" in fit.summary()

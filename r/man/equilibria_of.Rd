@@ -19,3 +19,9 @@ Interior roots of g are located on a grid and refined with \code{uniroot};
 an interior root is stable when g changes sign from + to -. x = 0 is stable
 if g(0) < 0 and x = 1 if g(1) > 0.
 }
+\details{
+If |g| <= 1e-12 at every grid point the gradient is zero up to rounding (for
+example a linear benefit with c = 1/n): every x is a neutral rest point, and an
+error of class \code{nlpgg_neutral} is signalled instead of reading the signs of
+rounding errors as spurious rest points.
+}

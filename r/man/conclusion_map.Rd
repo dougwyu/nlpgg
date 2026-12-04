@@ -26,8 +26,10 @@ conclusion_map_fits(fit_fn, ns, costs)
 list with \code{ns}, \code{costs} and the matrix \code{outcome} (rows = n)
 }
 \description{
-Outcome codes: 0 defection fixes from every start (Tragedy); 1 stable coexistence;
-2 cooperation fixes from some start, no stable interior point.
+Outcome codes: -1 neutral, the gradient of selection is zero for every x (a
+bifurcation point, e.g. a linear benefit with c = 1/n); 0 defection fixes from every
+start (Tragedy); 1 stable coexistence; 2 cooperation fixes from some start, no stable
+interior point.
 }
 \section{Functions}{
 \itemize{

@@ -12,8 +12,8 @@ argument into tools that you can apply to your own system:
   *n* for any benefit function (linear, sigmoid, threshold, power, double sigmoid), with
   equilibria, their stability and critical costs;
 * **fit the benefit function to data**: growth of mixed populations, cooperator and
-  defector fitness measured separately, or benefit measured against the number of
-  cooperators;
+  defector fitness measured separately or as their ratio (relative fitness), or benefit
+  measured against the number of cooperators;
 * test every fit against the **linear (Hardin / N-person Prisoner's Dilemma) null model**,
   so the tool can also tell you when your data do *not* support a nonlinear public good;
 * report how the conclusion (Tragedy, stable coexistence, or fixation of cooperation)
@@ -22,8 +22,8 @@ argument into tools that you can apply to your own system:
   with variable group size and population density;
 * predict the global outcome when groups are founded by a few random individuals
   (Simpson's paradox);
-* re-analyse published experiments: Gore et al. (2009) and Chuang et al. (2009, 2010)
-  are included, with their data.
+* re-analyse published experiments: Gore et al. (2009), Chuang et al. (2009, 2010) and
+  MacLean et al. (2010) are included, with their data.
 
 > **Status:** work in progress, private until the primer is submitted. See
 > [`NEWS.md`](NEWS.md) for what has changed.
@@ -32,7 +32,7 @@ argument into tools that you can apply to your own system:
 
 | | folder | tutorials | status |
 |---|---|---|---|
-| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 61 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
+| **Python** (main version) | `src/nlpgg/` | `tutorials/*.ipynb` (executed, with outputs) | 185 tests; the version [Paper2Agent](#paper2agent) turns into an agent |
 | **R** | [`r/`](r/README.md) | `r/tutorials/*.Rmd`, rendered to [Markdown with figures](r/tutorials/) | tests against values from the Python version (49 checks); `R CMD check` passes cleanly |
 | **Mathematica** | [`mathematica/`](mathematica/README.md) | `mathematica/*.nb` (tutorials 1–5) | tested in Mathematica 15.0.1: all five notebooks run without error messages, and the Gore fits agree with Python and R |
 
@@ -100,18 +100,23 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 |---|---|
 | `nlpgg.benefits` | benefit functions b(i): linear, logistic (normalised, as in the manuscript), threshold, power, double logistic |
 | `nlpgg.dynamics` | W_C, W_D, mean fitness, gradient of selection, equilibria and stability, critical cost, cost scans, integration |
-| `nlpgg.fit` | fitting to three kinds of data, AIC comparison with the linear null model, group-size profiles, (n, c) conclusion maps |
+| `nlpgg.fit` | fitting to four kinds of data (mixture growth, type-specific fitness, relative fitness, benefit curve), AIC comparison with the linear null model, group-size profiles, (n, c) conclusion maps |
 | `nlpgg.wellmixed` | Károlyi & Scheuring: pairwise-comparison agent-based model, variable group size, density dependence |
 | `nlpgg.founders` | groups founded by a Poisson number of individuals (Simpson's paradox) |
-| `nlpgg.theory` | exact results as checks on data (Python only for now): the five outcomes of an S-shaped benefit, the slope rule and the growth-peak prediction, parameter sets that fit mixture growth equally well, largest group size, AICc, multi-start and bootstrap helpers |
+| `nlpgg.frequency` | fitting changes in producer frequency from competition experiments (one cost per condition, optional positive assortment), and rest points read straight off such data (Python only for now) |
+| `nlpgg.theory` | exact results as checks on data (Python only for now): the five outcomes of an S-shaped benefit, the slope rule and the growth-peak prediction, parameter sets that fit mixture growth equally well, bounds on the cost from yield and from a stable mixture, largest group size, AICc, multi-start and bootstrap helpers |
 | `nlpgg.llm_agents` | one-shot public goods games played by LLM agents: payoffs, equilibrium predictions, per-condition summaries and tests for the trial data (Python only) |
 | `nlpgg.gore2009` | Gore et al. (2009) model, its exact mapping to a nonlinear public goods game, and fitting to their data |
+| `nlpgg.maclean2010` | MacLean et al. (2010) data, the paper's independent measurements (growth rates, chemostat cost), and a weighted joint fit of yield and relative fitness, including any non-decreasing and an unconstrained benefit (Python only) |
+| `nlpgg.mielke2019` | Mielke et al. (2019) snake alarm calls as a volunteer's dilemma: audience size from arrival times, calling models (volunteer's dilemma, linear, redundancy, logistic), random effects, cluster bootstrap and SIMEX (Python only) |
+| `nlpgg.smith2010` | Smith et al. (2010) generalised Hamilton's rule: their regression, Taylor terms and moments; island-model and random-group selection gradients for any pair of cooperator and cheater fitness functions; log-scale public goods fits with shared or genotype-specific benefit (Python only) |
 | `nlpgg.plotting` | figures in the style of manuscript Figs. 2 and 3 |
 
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`), R (`r/tutorials/NN_*.Rmd`) and
-Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 onwards are Python only.
+Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 onwards are Python only
+(the R and Mathematica ports of tutorials 7 and 8 are still to do).
 
 | notebook | content |
 |---|---|
@@ -121,7 +126,12 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 onwards a
 | `tutorials/04_wellmixed_karolyi_scheuring.ipynb` | Károlyi & Scheuring: no demes needed; variable group size; density dependence and abrupt collapse of cooperation |
 | `tutorials/05_chuang_simpson_and_saturation.ipynb` | Chuang et al. (2009, 2010): producers lose within every group; Simpson's paradox predicted from group-level data; a saturating benefit reverses selection |
 | `tutorials/06_llm_agents.ipynb` | **Python only.** LLM agents in one-shot linear and nonlinear games: observed cooperation against the equilibrium, framing, and the agents' reasoning (see [Applications](#applications-llm-agents)) |
-| `tutorials/08_what_the_theory_predicts.ipynb` | **Python only.** By Marco Archetti, for experimenters: the five outcomes of an S-shaped benefit; mixtures grow fastest above the stable mixture; why growth of mixtures cannot fix the equilibria without the cost; largest group size with producers (uses `nlpgg.theory`) |
+| `tutorials/07_archetti2015_igf2.ipynb` | **Draft.** Archetti et al. (2015), IGF-II producers in cancer cells: a threshold and a stable mixture read straight off competition data at 10 serum levels, moving towards each other as the cost rises; linear rejected; rest points robust to group size, benefit shape not identified; at a realistic group size, positive assortment is needed. Python only |
+| `tutorials/08_maclean2010_reanalysis.ipynb` | **Python only for now** (R and Mathematica ports to do). MacLean et al. (2010): yield and relative fitness of yeast invertase mixtures; linear null, what is identifiable, and two exact cost bounds that rule out every non-decreasing benefit |
+| `tutorials/09_smith2010_reanalysis.ipynb` | **Python only.** Smith et al. (2010), *Myxococcus* cooperators and cheaters: log-scale fits of type-specific fitness with shared or genotype-specific benefit; conclusions checked against their generalised Hamilton's rule; random groups vs island model at the same relatedness |
+| `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
+| `tutorials/12_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
+| `tutorials/13_what_the_theory_predicts.ipynb` | **Python only.** By Marco Archetti, for experimenters: the five outcomes of an S-shaped benefit; mixtures grow fastest above the stable mixture; why growth of mixtures cannot fix the equilibria without the cost; largest group size with producers (uses `nlpgg.theory`) |
 
 ## Applications: LLM agents
 
@@ -203,7 +213,7 @@ which is what growth of mixtures estimates (`fit_mean_fitness`). Because averagi
 $b$, mean fitness alone barely separates $n$ from the steepness $s$. It cannot separate $c$
 from the curve at all: moving a straight line from the cost into the benefit leaves
 $\overline{W}(x)$ exactly unchanged, but moves the equilibria (`theory.equivalent_fits`;
-tutorial 08). Rest points are where the growth curve has slope $(n-1)$ times the cost in
+tutorial 13). Rest points are where the growth curve has slope $(n-1)$ times the cost in
 units of growth, so the conclusion needs that cost. Fitting $W_C$ and $W_D$ separately
 (`fit_type_fitness`) identifies all three.
 
@@ -243,11 +253,45 @@ units of growth, so the conclusion needs that cost. Fitting $W_C$ and $W_D$ sepa
 * **Károlyi & Scheuring** (notebook 4). A population with no groups at all reproduces the
   replicator equilibria. The effect of variable group size, previously found by
   simulation only, follows directly from the replicator equation.
+* **MacLean et al. 2010** (notebook 8). The workflow of notebook 3 applied to a second
+  experiment on the same yeast system, with yield and relative fitness of mixtures on agar.
+  The linear null is rejected (yield is curved at every sucrose level on agar; relative
+  fitness of producers crosses 1), and the stable mixture is identified (about 0.37 well
+  mixed, 0.46 structured, matching the authors). Group size and cost are not identified.
+  Fitting both measurements with one model shows that the benefit must fall when producers
+  dominate, as the authors' metabolic mechanism implies: no constant-cost game with a
+  non-decreasing benefit fits both at any group size, while a benefit that peaks in mixed
+  groups does, with a cost close to the one measured in a chemostat. In shaken liquid
+  producer frequency had no detectable effect on yield.
 * **Chuang et al. 2009–2010** (notebook 5). Producers lose inside every mixture, and
   growth is only weakly sigmoid; their global increase is Simpson's paradox in small
   founding groups, and it is predicted in shape from the group-level data. Making
   nonproducers more sensitive to the signal saturates the benefit 50–100× earlier, which
   explains why selection reversed.
+* **Smith et al. 2010** (notebook 9). The same workflow on *Myxococcus* cooperators and
+  cheaters, checked against the authors' own generalised Hamilton's rule. Fitted on the
+  log scale, the benefit is strongly nonlinear with increasing returns (linear rejected
+  by about 100 AIC units), and the fit recovers their published conclusions: cooperators
+  favoured in the experimental population by 0.010 to 0.022 spores per cell (theirs 0.014), cheaters
+  excluded only above r1 ≈ 0.5 to 0.7 (theirs 0.6), and coexistence when well mixed. Because
+  both types were measured, the data also reject a shared benefit: cheaters convert the
+  cooperators' good into spores about 6 times as efficiently (their negative d). The level
+  of well-mixed coexistence (their ≥ 40%) is not identified, since no mixtures lie between
+  10% and 50% or 50% and 90%.
+* **Mielke et al. 2019** (notebook 10, the first behavioural case). Snake alarm calls in
+  sooty mangabeys fit a volunteer's dilemma (threshold benefit, k = 1) as well as a
+  descriptive curve, giving c/b ≈ 0.45 (90% interval about 0.30 to 0.65 with individuals
+  resampled). Measurement error in audience size moves it from about 0.2 to 0.6, and the
+  fit needs about one unrecorded individual per audience. Audience size alone does not
+  separate the volunteer's dilemma from a linear benefit with variable costs; the drop in
+  calling after a call has been heard does.
+* **Ross-Gillespie et al. 2007** (notebook 12, Python only). *Pseudomonas* pyoverdine
+  cheaters, with relative fitness from competition assays as the data. A saturating benefit
+  in a well-mixed population reproduces the fall in cheater fitness with cheater frequency:
+  much better than the linear null for strain pair A (ΔAIC ≈ 23), less decisively for C,
+  and not needed for B. Relative fitness alone identifies the equilibria and the sign of
+  the benefit's curvature, but not the cost or the group size. The paper's
+  cooperation-dependent growth mechanism fits about as well as the linear null.
 
 ## Data
 
@@ -256,8 +300,7 @@ PDFs (exact plotted coordinates, calibrated against axis ticks), not digitised b
 each CSV has a `source` column. `data/README.md` lists the files, the CSV templates for
 your own data, and candidate datasets still to add. The extractor is `dev/vecfig.py`.
 
-Published papers being considered for reanalysis next (MacLean et al. 2010, Ross-Gillespie et al. 2007,
-Smith et al. 2010, Mielke et al. 2019, Kennedy et al. 2021, Sanchez & Gore 2013), with notes on data
+Published papers being considered for reanalysis next (Smith et al. 2010, Mielke et al. 2019, Kennedy et al. 2021, Sanchez & Gore 2013), with notes on data
 availability and open decisions, are tracked in [TODO.md](TODO.md). Recent changes are in [NEWS.md](NEWS.md).
 
 ## Contributing
