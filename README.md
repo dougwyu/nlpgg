@@ -115,7 +115,7 @@ print(sim.mean_last(100))                   # ≈ 0.57, the replicator equilibri
 ## Tutorials
 
 Tutorials 1–5 exist in Python (`tutorials/NN_*.ipynb`), R (`r/tutorials/NN_*.Rmd`) and
-Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 12 are Python only
+Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 onwards are Python only
 (the R and Mathematica ports of tutorials 7 and 8 are still to do).
 
 | notebook | content |
@@ -132,6 +132,7 @@ Mathematica (`mathematica/NN_*.nb`) with the same content; tutorials 6 to 12 are
 | `tutorials/10_mielke2019_reanalysis.ipynb` | **Python only.** Mielke et al. (2019): sooty mangabey snake alarm calls as a volunteer's dilemma; calling probability against audience size estimates c/b; repeated measures and noise in audience size |
 | `tutorials/11_kennedy2021_reanalysis.ipynb` | **Python only.** Kennedy et al. (2021), *Polistes canadensis* paper wasps: a benefit curve from brood-transition data, diminishing returns to helping against the worker-to-brood ratio, and what the fitted shape predicts about workers drifting between colonies |
 | `tutorials/12_rossgillespie2007_reanalysis.ipynb` | **Python only.** Ross-Gillespie et al. (2007): cheater relative fitness in *Pseudomonas* fitted as ln v = −A β(x); linear null vs saturating benefit; what relative fitness alone identifies; comparison with the paper's models |
+| `tutorials/13_what_the_theory_predicts.ipynb` | **Python only.** By Marco Archetti, for experimenters: the five outcomes of an S-shaped benefit; mixtures grow fastest above the stable mixture; why growth of mixtures cannot fix the equilibria without the cost; largest group size with producers (uses `nlpgg.theory`) |
 
 ## Applications: LLM agents
 
@@ -210,8 +211,12 @@ polynomial of $b$, minus a linear cost term,
 ```
 
 which is what growth of mixtures estimates (`fit_mean_fitness`). Because averaging smooths
-$b$, mean fitness alone barely separates $n$ from the steepness $s$, or $c$ from the
-curve; fitting $W_C$ and $W_D$ separately (`fit_type_fitness`) identifies all three.
+$b$, mean fitness alone barely separates $n$ from the steepness $s$. It cannot separate $c$
+from the curve at all: moving a straight line from the cost into the benefit leaves
+$\overline{W}(x)$ exactly unchanged, but moves the equilibria (`theory.equivalent_fits`;
+tutorial 13). Rest points are where the growth curve has slope $(n-1)$ times the cost in
+units of growth, so the conclusion needs that cost. Fitting $W_C$ and $W_D$ separately
+(`fit_type_fitness`) identifies all three.
 
 **Variants included.**
 

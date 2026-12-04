@@ -1433,6 +1433,126 @@ sens.round(3)""",
 * **Comparison with the microbial cases.** As with growth of mixtures, the shape of the response pins down the benefit function (here a single threshold, k = 1), while the absolute cost depends on how well group size is known.""",
 ])
 
+# ---------------------------------------------------------------- 13
+# Written by Marco Archetti for his code review (dev/review_checks/REVIEW_2026-11-26.md).
+nb13 = nb([
+"""md:# 13. What the theory predicts, and what mixture data can and cannot tell you
+
+*By Marco Archetti*, written for his code review of November 2026.
+
+Companion to Archetti, Scheuring & Yu, *A Primer on Nonlinear Public Goods* (Box 1). It uses exact results from Archetti (in preparation), *Persistence, position and cost of cooperation in nonlinear public goods games: exact results from Bernstein polynomials*. The functions are in `nlpgg.theory`. **Python only**; there is no R version of this tutorial.
+
+1. **Five outcomes, not three.** Stable coexistence comes in two kinds: reached from any start, or reached only after a threshold is crossed (the "origin problem"). Three numbers decide which.
+2. **Growth peaks above the stable mixture.** This is a prediction you can test with the same experiment.
+3. **What growth of mixtures cannot tell you.** Different costs give *exactly* the same growth curve but different conclusions. We show what fixes this.
+4. **How large can groups be?** Simple rules give the largest group in which producers persist.""",
+SETUP + """
+import pandas as pd
+from nlpgg import theory as th
+pd.set_option("display.width", 200)
+pd.set_option("display.max_colwidth", None)""",
+"""md:## 1. Five outcomes
+
+The gains from producing, d<sub>i</sub> = b(i+1) − b(i) − c, are the coefficients of the gradient of selection in Bernstein form. When they rise and then fall, as they do for every sigmoid benefit, the outcome can be read from three numbers: the **first gain**, the **last gain** and the **largest value of the gradient** (max β).
+
+| first gain d<sub>0</sub> | last gain d<sub>n−1</sub> | outcome |
+|---|---|---|
+| (max β < 0) | | 1 producers lost (Tragedy) |
+| < 0 | < 0 | 2 bistable: x = 0 or a stable mixture (origin problem) |
+| < 0 | > 0 | 3 x = 0 or x = 1 (tipping point, no stable mixture) |
+| > 0 | < 0 | 4 stable mixture reached from any start |
+| > 0 | > 0 | 5 non-producers lost |
+
+`classify_from_gains` applies this rule. `classify_outcome` finds the rest points instead. They agree:""",
+"""rows = []
+for h, c in [(0.5, 0.30), (0.5, 0.15), (0.8, 0.15), (0.2, 0.15), (0.5, 0.001)]:
+    b = make_benefit("logistic", h=h, s=10)
+    d = th.gains(b, 10, c)
+    rows.append(dict(h=h, c=c, first_gain=round(d[0], 3), last_gain=round(d[-1], 3),
+                     from_gains=th.classify_from_gains(b, 10, c), from_rest_points=th.classify_outcome(b, 10, c),
+                     outcome=th.CASES[th.classify_outcome(b, 10, c)]))
+pd.DataFrame(rows)""",
+"""md:Case 3 needs the inflection point above the middle of the group (h > ½). Case 4, the only case with no origin problem, needs it below (h < ½). The map over inflection point and cost:""",
+"""from matplotlib.colors import ListedColormap
+H = np.linspace(0.02, 0.98, 97); C = np.geomspace(1e-3, 0.4, 90)
+Z = np.array([[th.classify_outcome(make_benefit("logistic", h=h, s=10), 10, c, grid=401) for h in H] for c in C])
+cm = ListedColormap(["white", "#d9d9d9", "#9ecae1", "#fdd49e", "#a1d99b", "#fbb4c4"])
+plt.pcolormesh(H, C, Z, cmap=cm, vmin=-0.5, vmax=5.5, shading="auto")
+plt.yscale("log"); plt.xlabel("inflection point h"); plt.ylabel("cost c")
+for k, (x, y) in {1: (0.5, 0.3), 2: (0.5, 0.08), 3: (0.85, 0.004), 4: (0.13, 0.004), 5: (0.5, 0.0015)}.items():
+    plt.text(x, y, str(k), ha="center", va="center")
+plt.title("outcome for n = 10, s = 10 (numbers as in the table)", fontsize=10);""",
+"""md:## 2. Growth peaks above the stable mixture
+
+With a constant cost, the slope of mean fitness at every interior rest point is exactly (n − 1)c, which is positive. So the population stops while mean fitness is still rising, and mixtures grow fastest at a producer frequency **above** the stable mixture. If an experiment finds the stable frequency above the growth peak, the model (constant cost, random groups) is wrong for that system.""",
+"""b = make_benefit("logistic", h=0.4, s=10); n, c = 10, 0.1
+r = th.growth_peak_check(b, n, c)
+print("stable mixture:", np.round(r["stable_mixtures"], 3), " growth peak:", round(r["x_peak"], 3))
+print("slope of mean fitness at rest points:", {k: round(v, 4) for k, v in r["slope_at_rest_points"].items()},
+      " predicted (n-1)c =", r["predicted_slope"])
+xs = np.linspace(0, 1, 400); W = dyn.mean_fitness(xs, b, n, c)
+plt.plot(xs, W, "k-")
+for x in r["stable_mixtures"]:
+    plt.axvline(x, color="tab:blue", ls="--", label="stable mixture")
+plt.axvline(r["x_peak"], color="tab:red", ls=":", label="growth peak")
+plt.xlabel("producer fraction x"); plt.ylabel("mean fitness"); plt.legend(frameon=False);""",
+"""md:## 3. What growth of mixtures cannot tell you
+
+Growth of mixtures is w(x) = w0 + A[B<sub>n</sub>b(x) − c x], where B<sub>n</sub>b(x) is the expected benefit in a random group of size n. Moving a straight line from the cost into the benefit leaves w(x) exactly unchanged. For any λ, the benefit (b(j) + λ j/n)/(1 + λ), the scale A(1 + λ) and the cost (c + λ)/(1 + λ) give the same curve. But the gradient of selection changes, and with it the equilibria.
+
+Here we fit the simulated experiment of tutorial 2 with the cost known, then list the parameter sets that fit **identically**:""",
+"""TRUE = dict(h=0.4, s=10.0, n=10, c=0.10)
+rng = np.random.default_rng(42)
+b_true = make_benefit("logistic", h=TRUE["h"], s=TRUE["s"])
+x = np.repeat(np.linspace(0.05, 0.95, 10), 3); sd = 0.01
+w_coop = 0.2 + dyn.fitness_cooperator(x, b_true, TRUE["n"], TRUE["c"]) + rng.normal(0, sd, x.size)
+w_def  = 0.2 + dyn.fitness_defector(x, b_true, TRUE["n"]) + rng.normal(0, sd, x.size)
+w_mean = 0.2 + dyn.mean_fitness(x, b_true, TRUE["n"], TRUE["c"]) + rng.normal(0, sd, x.size)
+fit = nlpgg.fit_mean_fitness(x, w_mean, n=10, c=0.10)
+fam = th.equivalent_fits(fit, lams=[-0.02, 0, 0.02, 0.05, 0.08, 0.1, 0.2, 0.5])
+pd.DataFrame([dict(lam=r["lam"], cost=round(r["c"], 3), max_difference_in_growth=f"{r['max_abs_difference']:.0e}",
+                   stable=np.round(r["stable"], 3), unstable=np.round(r["unstable"], 3),
+                   outcome=th.CASES[r["outcome"]]) for r in fam])""",
+"""md:Every row fits the data equally well: the growth curves differ by less than 10⁻¹⁵. Yet the predicted stable mixture runs from 0.69 down to 0.45, and then disappears (the Tragedy). A logistic fit with the cost free picks one row only because of the logistic shape, not because of the data. That is why tutorial 2 found the free cost so unstable.
+
+**The slope rule.** Since w′(x) = A[nβ(x) + (n − 1)c], rest points are where the growth curve has slope (n − 1)κ, with κ = A c the cost of producing *in units of growth*. Any smooth curve through the data will do, so no benefit model is needed. What is needed is κ:""",
+"""wfun = th.fitted_growth_curve(fit)
+for kappa in (0.05, 0.08, 0.10, 0.12):
+    eq = th.rest_points_from_growth_curve(wfun, 10, kappa)
+    print(f"cost in growth units kappa = {kappa:.2f}:", [(round(e.x, 3), 'stable' if e.stable else 'unstable') for e in eq if 0 < e.x < 1] or "no interior rest point")
+xs = np.linspace(0, 1, 400); slope = np.gradient(wfun(xs), xs)
+plt.plot(xs, slope, "k-", label="slope of fitted growth curve")
+for kappa, col in zip((0.05, 0.10, 0.12), ("tab:green", "tab:blue", "tab:red")):
+    plt.axhline(9 * kappa, ls=":", color=col, label=f"(n−1)κ, κ = {kappa}")
+plt.xlabel("producer fraction x"); plt.ylabel("w′(x)"); plt.legend(frameon=False, fontsize=8);""",
+"""md:So the cost has to be measured in the same units as growth. One way is the growth difference between producers and non-producers when both receive the public good in excess. Measuring the fitness of the two types separately does the same job. A residual bootstrap shows how often each kind of data supports stable coexistence:""",
+"""rows = []
+for label, kw in [("mean fitness, cost free", dict(w_mean=w_mean)),
+                  ("mean fitness, cost known", dict(w_mean=w_mean, c=0.10)),
+                  ("producer and non-producer fitness", dict(w_coop=w_coop, w_def=w_def))]:
+    r = th.bootstrap_equilibria(x, 10, B=100, seed=1, **kw)
+    rows.append(dict(data=label, share_with_coexistence=r["share_coexistence"],
+                     stable_mixture_90pct=np.round(r["interval_90"], 3)))
+pd.DataFrame(rows)""",
+"""md:## 4. How large can groups be?
+
+Producers persist only while the largest value of the gradient exceeds the cost. For the normalised logistic with the inflection point inside the group, the largest group is about s/(4cD), where D = l(1) − l(0) and l is the logistic curve before normalisation. So it grows as **1/c**. For a threshold at a fixed fraction κ of the group (a different κ from section 3), it is about 1/(2πc²κ(1 − κ)), so it grows as **1/c²**. Switch-like public goods therefore tolerate much larger groups when the cost is small.""",
+"""b = make_benefit("logistic", h=0.4, s=10)
+kap = 0.4
+bt = lambda i, n: (np.asarray(i) >= int(round(kap * n))).astype(float)
+rows = []
+for c in (0.05, 0.02, 0.01, 0.005):
+    rows.append(dict(c=c, logistic_exact=th.critical_group_size(b, c), logistic_rule=round(th.n_max_logistic(0.4, 10, c)),
+                     threshold_exact=th.critical_group_size(bt, c, n_hi=20000) if c >= 0.02 else "(not computed: slow)",
+                     threshold_rule=round(th.n_max_threshold(kap, c))))
+pd.DataFrame(rows)""",
+"""md:## Summary for experimenters
+
+* Report which of the five outcomes the fitted model predicts, not only "coexistence or not". Only case 4 has no origin problem.
+* If you measure growth of mixtures, also locate its peak. Theory puts it above the stable mixture.
+* Growth of mixtures fixes the equilibria only once the cost is known in units of growth. Measure the cost directly, or measure producers and non-producers separately. Otherwise, report the outcome over a range of costs (`nlpgg.conclusion_map`, `th.outcome_map`, `th.equivalent_fits`).""",
+])
+
 for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("02_fitting_mixed_population_data.ipynb", nb2),
                    ("03_gore2009_reanalysis.ipynb", nb3),
@@ -1441,7 +1561,8 @@ for name, book in [("01_nonlinear_pgg_basics.ipynb", nb1),
                    ("06_llm_agents.ipynb", nb6),
                    ("07_archetti2015_igf2.ipynb", nb7),
                    ("08_maclean2010_reanalysis.ipynb", nb8),
-                   ("10_mielke2019_reanalysis.ipynb", nb10)]:
+                   ("10_mielke2019_reanalysis.ipynb", nb10),
+                   ("13_what_the_theory_predicts.ipynb", nb13)]:
     if ONLY and not any(name.startswith(k) for k in ONLY):
         continue
     nbf.write(book, OUT / name)

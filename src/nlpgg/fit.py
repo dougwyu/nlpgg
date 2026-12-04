@@ -11,7 +11,8 @@ Three kinds of data are supported:
 2. ``fit_type_fitness`` - fitness of cooperators and of defectors measured
    separately in the same mixtures (e.g. from frequency change plus total
    growth).  Model: w_C = w0 + A W_C(x), w_D = w0 + A W_D(x).  The difference
-   between the two curves identifies c, which mean fitness alone barely does.
+   between the two curves identifies c, which mean fitness alone cannot do
+   (see the identifiability warning below).
    ``fit_relative_fitness`` takes only their ratio (relative fitness of
    cooperators, e.g. MacLean et al. 2010 Fig. 2):
    r = (k + W_C(x)) / (k + W_D(x)) with k = w0 / A.
@@ -26,9 +27,15 @@ benefit function, which can be passed straight to ``nlpgg.dynamics``.
 
 Identifiability warning.  From mean fitness alone, group size n and steepness s
 trade off (a steep curve in small groups looks like a shallow one in large
-groups once averaged), and the linear cost term c x is partly absorbed by the
-benefit curve.  Treat n as known, or use ``profile_group_size`` and
-``conclusion_map`` to report how the conclusion depends on n and c.
+groups once averaged).  The cost is not identified at all: moving a straight
+line from the cost into the benefit leaves the growth curve exactly unchanged,
+but moves the equilibria (``nlpgg.theory.equivalent_fits`` lists the family).
+With the logistic family, a free cost is pinned only by the logistic shape,
+not by the data.  Rest points are where the growth curve has slope (n - 1)
+times the cost in units of growth (``nlpgg.theory.rest_points_from_growth_curve``),
+so the conclusion needs that cost, or fitness measured separately for the two
+types (``fit_type_fitness``).  Treat n as known, or use ``profile_group_size``
+and ``conclusion_map`` to report how the conclusion depends on n and c.
 """
 from __future__ import annotations
 
