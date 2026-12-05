@@ -1,0 +1,32 @@
+key: smith2010
+status: fitted
+citation: "Smith J, Van Dyken JD, Zee PC (2010) A generalization of Hamilton's rule for the evolution of microbial cooperation. Science 328:1700-1703"
+doi: "10.1126/science.1189675"
+taxon: bacteria
+system: "Myxococcus xanthus, sporulation in mixed fruiting bodies"
+data_type: [type_fitness]
+data_source: "Figs 2A, 2C and 3A of the paper (data/smith2010_*.csv); no raw data deposited"
+licence: "values read from published figures"
+found_via: "before the logged search"
+original_frame: "The authors' generalised Hamilton's rule with non-additive benefit and cost"
+screen_reason: null
+analysis: tutorials/09_smith2010_reanalysis.ipynb
+comparison:
+  statistic: AIC
+  n_obs: null
+  alternative: "shared logistic benefit"
+  delta_linear_minus_alt: 100.0
+  note: "Genotype-specific fitness on the log10 scale. Shared linear 45.6 against shared logistic -54.4; the best model (separate logistic curves per genotype) is 140.9 below linear."
+models:
+  - {name: "shared linear", k: 3, value: 45.6}
+  - {name: "shared power", k: 4, value: -53.5}
+  - {name: "shared logistic", k: 5, value: -54.4}
+  - {name: "amplitude logistic", k: 6, value: -72.1}
+  - {name: "amplitude power", k: 5, value: -73.2}
+  - {name: "separate power", k: 6, value: -85.5}
+  - {name: "separate logistic", k: 8, value: -95.3}
+linear_null: rejected
+headline: "Linear rejected by about 100 AIC units. The fit recovers the authors' published conclusions independently, and shows that cheaters turn the cooperators' public good into spores about 6 times as efficiently as cooperators do."
+main_text_candidate:
+  flag: false
+  reason: "Suggested: a validation case that confirms the authors' own non-additive model rather than correcting it."

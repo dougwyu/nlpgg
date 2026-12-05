@@ -15,11 +15,11 @@ authors = [
 dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "pandas>=2.0"]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "nbclient", "nbformat", "ipykernel", "pdfplumber"]
+dev = ["pytest", "jupyter", "nbclient", "nbformat", "ipykernel", "pdfplumber", "pyyaml"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
-# Only the package tests: a plain `pytest` must not collect the gitignored paper2agent/ build.
-testpaths = ["tests"]
+# The package tests and the reanalyses: a plain `pytest` must not collect the gitignored paper2agent/ build.
+testpaths = ["tests", "reanalyses"]

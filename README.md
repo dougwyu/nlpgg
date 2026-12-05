@@ -312,6 +312,12 @@ availability and open decisions, are tracked in [TODO.md](TODO.md). Recent chang
 
 ## Contributing
 
+* **New reanalyses of published papers** go in `reanalyses/<key>/`, one folder and one
+  pull request per paper, not in `tutorials/`. See [reanalyses/README.md](reanalyses/README.md)
+  for the layout, the analysis rules and the `summary.yaml` schema; the generated index of
+  every paper (the draft Supplementary Information table) is
+  [reanalyses/INDEX.md](reanalyses/INDEX.md). Per-paper pull requests leave this README,
+  `NEWS.md`, `TODO.md`, `data/README.md` and `dev/make_notebooks.py` alone.
 * **Python is the reference version.** Change it first, then bring R and Mathematica into
   line; the R tests compare against numbers from the Python package, so they show what no
   longer matches.

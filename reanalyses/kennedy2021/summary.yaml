@@ -1,0 +1,30 @@
+key: kennedy2021
+status: fitted
+citation: "Kennedy P, Sumner S, Botha P, Welton NJ, Higginson AD, Radford AN (2021) Diminishing returns drive altruists to help extended family. Nat Ecol Evol 5:468-479"
+doi: "10.1038/s41559-020-01382-z"
+taxon: insects
+system: "Polistes canadensis, worker help with brood rearing"
+data_type: [benefit_vs_group_size]
+data_source: "Supplementary data tables MOESM4 and MOESM5 (data/kennedy2021_*.csv)"
+licence: "publisher supplementary data"
+found_via: "before the logged search"
+original_frame: "Diminishing returns to workers per brood (parameter T) in a Bayesian hierarchical Markov model"
+screen_reason: null
+analysis: tutorials/11_kennedy2021_reanalysis.ipynb
+comparison:
+  statistic: AIC
+  n_obs: 10
+  alternative: "logistic, intercept anchored at f(0) = 0"
+  delta_linear_minus_alt: 4.7
+  note: "Per-brood productivity in 10 equal-count bins of the worker-to-brood ratio, colonies with < 20% empty cells. In a colony bootstrap a saturating family beats linear by more than 2 AIC units in only 18% to 37% of resamples."
+models:
+  - {name: logistic, k: 3, value: 0.0}
+  - {name: "authors' family (T)", k: 2, value: 2.81}
+  - {name: power, k: 2, value: 4.19}
+  - {name: linear, k: 1, value: 4.69}
+linear_null: inconclusive
+headline: "The paper's raw brood transitions give a concave benefit (power alpha of about 0.8, the authors' T of about 3), but the curvature is only loosely identified: saturating beats linear by more than 2 AIC units in a fifth to a third of colony bootstrap resamples."
+main_text_candidate:
+  flag: false
+  reason: "Suggested: supports the authors' diminishing returns, but weakly."
+notes: "Model values are AIC relative to the best fit. The 4 Dec 2026 manuscript draft reports delta AICc = 96.8 from a curve digitised from the posterior mean in Fig. 3d. That is a different analysis, not in this repository, and a posterior mean is not data; this entry uses the raw transitions."

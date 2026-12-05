@@ -1,0 +1,28 @@
+# Copy into reanalyses/<key>/ and fill in. Schema: reanalyses/README.md.
+key: KEY
+status: fitted              # fitted | descriptive | screened_out
+citation: "Surname A, Surname B, Surname C (YEAR) Title. Journal VOL:PAGES"
+doi: "10.xxxx/xxxxx"
+taxon: bacteria
+system: "Organism, cooperative trait"
+data_type: [mixture_mean_fitness]   # mixture_mean_fitness | type_fitness | frequency_change | benefit_vs_group_size | equilibrium_frequency | other
+data_source: "Dryad doi:10.5061/dryad.xxxxx"
+licence: "CC0"              # or: values read from published figures
+found_via: "citation chain from Gore et al. 2009"
+original_frame: "Two-player snowdrift game"
+screen_reason: null         # required if screened_out; see reanalyses/README.md
+analysis: reanalyses/KEY/analysis.py
+comparison:
+  statistic: AICc           # AICc | AIC | chi2 | misfit | none
+  n_obs: 0
+  alternative: logistic
+  delta_linear_minus_alt: 0.0   # AICc(linear) - AICc(alternative); positive favours the alternative
+  note: null
+models:
+  - {name: linear, k: 0, value: 0.0}
+  - {name: logistic, k: 0, value: 0.0}
+linear_null: rejected       # rejected | not_rejected | inconclusive | not_tested
+headline: "One or two sentences."
+main_text_candidate:
+  flag: false
+  reason: "Why or why not."

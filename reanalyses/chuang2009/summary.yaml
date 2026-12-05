@@ -1,0 +1,28 @@
+key: chuang2009
+status: fitted
+citation: "Chuang JS, Rivoire O, Leibler S (2009) Simpson's paradox in a synthetic microbial system. Science 323:272-275. Also Chuang JS, Rivoire O, Leibler S (2010) Cooperation and Hamilton's rule in a simple synthetic microbial system. Mol Syst Biol 6:398 (doi:10.1038/msb.2010.57)"
+doi: "10.1126/science.1166739"
+taxon: bacteria
+system: "Engineered Escherichia coli, autoinducer-induced chloramphenicol resistance"
+data_type: [mixture_mean_fitness]
+data_source: "Vector graphics of 2009 Figs 2A and 3A and 2010 Fig. 3B (data/chuang2009_*.csv, data/chuang2010_*.csv)"
+licence: "values read from published figures"
+found_via: "before the logged search"
+original_frame: "Informal public-goods and Hamilton's-rule language; Simpson's paradox; no benefit function fitted"
+screen_reason: null
+analysis: tutorials/05_chuang_simpson_and_saturation.ipynb
+comparison:
+  statistic: AIC
+  n_obs: null
+  alternative: logistic
+  delta_linear_minus_alt: 116.9
+  note: "Growth of mixtures against producer fraction, one culture treated as one large group (fit_benefit_curve)."
+models:
+  - {name: logistic, k: 4, value: 0.0}
+  - {name: power, k: 3, value: 72.7}
+  - {name: linear, k: 2, value: 116.9}
+linear_null: rejected
+headline: "The benefit is only weakly sigmoid (s of about 3.2), yet linear is rejected by about 117 AIC units. With no free parameters, the within-culture data predict the global rise in producers when cultures are founded by a few cells (Simpson's paradox), though they underestimate it (0.18 against 0.27 at a founder mean of 2.4)."
+main_text_candidate:
+  flag: false
+  reason: "Suggested: a supporting case. The benefit is close to linear and the paradox is the authors' own result."

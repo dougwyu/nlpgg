@@ -1,0 +1,30 @@
+key: mielke2019
+status: fitted
+citation: "Mielke A, Crockford C, Wittig RM (2019) Snake alarm calls as a public good in sooty mangabeys. Anim Behav 158:201-209"
+doi: "10.1016/j.anbehav.2019.10.001"
+taxon: mammals
+system: "Cercocebus atys, snake alarm calls"
+data_type: [benefit_vs_group_size]
+data_source: "Raw data deposited by the authors, Mendeley Data doi:10.17632/2c62k4xgsb.1 (data/mielke2019/)"
+licence: "CC BY 4.0"
+found_via: "before the logged search"
+original_frame: "Volunteer's dilemma"
+screen_reason: null
+analysis: tutorials/10_mielke2019_reanalysis.ipynb
+comparison:
+  statistic: AICc
+  n_obs: null
+  alternative: "descriptive logistic"
+  delta_linear_minus_alt: 1.2
+  note: "Calling probability against audience size. 'linear' is a linear benefit with variable costs. Every model with an audience effect beats a constant by about 30 AIC units."
+models:
+  - {name: constant, k: 1, value: 254.0}
+  - {name: logistic, k: 2, value: 223.2}
+  - {name: "linear benefit, variable costs", k: 3, value: 224.3}
+  - {name: "volunteer's dilemma", k: 2, value: 224.4}
+  - {name: redundancy, k: 3, value: 226.4}
+linear_null: inconclusive
+headline: "The volunteer's dilemma fits as well as a descriptive curve, with c/b of about 0.45 (0.2 to 0.65 allowing for resampling and measurement error). Audience size alone does not separate it from a linear benefit with variable costs; the evidence for redundancy is the drop in calling after a call has been heard."
+main_text_candidate:
+  flag: false
+  reason: "Suggested: estimates c/b in a wild primate, but audience size alone cannot reject the linear null."

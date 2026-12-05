@@ -1,0 +1,31 @@
+key: archetti2015
+status: fitted
+citation: "Archetti M, Ferraro DA, Christofori G (2015) Heterogeneity for IGF-II production maintained by public goods dynamics in neuroendocrine pancreatic cancer. Proc Natl Acad Sci USA 112:1833-1838"
+doi: "10.1073/pnas.1414653112"
+taxon: cancer cells
+system: "Mouse insulinoma cells, IGF-II production"
+data_type: [frequency_change]
+data_source: "Raw Fig. 3C values supplied by M. Archetti (data/archetti2015/)"
+licence: "supplied by the authors"
+found_via: "seed paper"
+original_frame: "Public-goods dynamics described in words; not modelled quantitatively"
+screen_reason: null
+analysis: tutorials/07_archetti2015_igf2.ipynb
+comparison:
+  statistic: AICc
+  n_obs: 400
+  alternative: logistic
+  delta_linear_minus_alt: 270.2
+  note: "Shared benefit across serum levels, one cost per serum level, n = 3. AICc treats the 400 mixtures as independent, though mixtures from one replicate experiment share conditions."
+models:
+  - {name: linear, k: 10, value: 270.2}
+  - {name: power, k: 12, value: 260.1}
+  - {name: logistic, k: 13, value: 0.0}
+  - {name: double logistic, k: 16, value: 6.5}
+  - {name: "any shape + serum shift (no benefit model)", k: 19, value: -41.1}
+linear_null: rejected
+headline: "Linear rejected by about 270 AICc units, with rest points robust to group size. Benefit shape and cost are not identified from frequency change alone: a realistic n = 30 with random groups fits worse than linear, and needs positive assortment (relatedness of about 0.45) to fit."
+main_text_candidate:
+  flag: true
+  reason: "The manuscript's flagship case (section 3.3): richest frequency-change data, and the clearest identifiability lesson."
+notes: "Model values are AICc relative to the logistic fit. The 97.7%-producer mixture (selection of about -0.5 at every serum level) is unexplained."
