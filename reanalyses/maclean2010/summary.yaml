@@ -1,0 +1,28 @@
+key: maclean2010
+status: fitted
+citation: "MacLean RC, Fuentes-Hernandez A, Greig D, Hurst LD, Gudelj I (2010) A mixture of 'cheats' and 'co-operators' can enable maximal group benefit. PLoS Biol 8:e1000486"
+doi: "10.1371/journal.pbio.1000486"
+taxon: fungi
+system: "Saccharomyces cerevisiae, invertase (SUC2) secretion on agar and in liquid"
+data_type: [mixture_mean_fitness, type_fitness]
+data_source: "Raster Figs 1 and 2, vector SI Figs 3-4 (data/maclean2010_*.csv)"
+licence: "values read from published figures"
+found_via: "seed paper"
+original_frame: "Cited Gore et al.'s two-player frame; added three informal assumptions to explain peak yield at an intermediate mixture"
+screen_reason: null
+analysis: tutorials/08_maclean2010_reanalysis.ipynb
+comparison:
+  statistic: AIC
+  n_obs: 6
+  alternative: logistic
+  delta_linear_minus_alt: 60.4
+  note: "Fig. 1 yield on 2% sucrose agar, n = 10 (ranking barely changes with n). Linear chi2 = 78.7 on 4 df (p = 3e-16). Relative fitness crosses 1, which a linear benefit cannot do for any n."
+models:
+  - {name: linear, k: null, value: -41.4}
+  - {name: power, k: null, value: -81.0}
+  - {name: logistic, k: null, value: -101.8}
+linear_null: rejected
+headline: "Linear rejected by yield on agar and, for any n, by relative fitness. No non-decreasing benefit explains yield and relative fitness together; a benefit that falls when producers dominate (the authors' own verbal mechanism) fits both at about the chemostat cost they measured."
+main_text_candidate:
+  flag: true
+  reason: "A published anomaly resolved by formalising the authors' own mechanism (manuscript section 3.2)."

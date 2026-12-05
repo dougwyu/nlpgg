@@ -1,0 +1,29 @@
+key: gore2009
+status: fitted
+citation: "Gore J, Youk H, van Oudenaarden A (2009) Snowdrift game dynamics and facultative cheating in yeast. Nature 459:253-256"
+doi: "10.1038/nature07921"
+taxon: fungi
+system: "Saccharomyces cerevisiae, invertase (SUC2) secretion"
+data_type: [equilibrium_frequency]
+data_source: "Vector graphics of SI Figs 6 and 12 (data/gore2009/)"
+licence: "values read from published figures"
+found_via: "seed paper"
+original_frame: "Two-player snowdrift game with a private benefit epsilon"
+screen_reason: null
+analysis: tutorials/03_gore2009_reanalysis.ipynb
+comparison:
+  statistic: misfit
+  n_obs: 42
+  alternative: "mean-field power benefit (Gore et al.'s own model)"
+  delta_linear_minus_alt: null
+  note: "Misfit is nlpgg.gore2009.log_misfit over 42 equilibria (6 histidine x 7 glucose levels), not an AIC. Linear 199.0 against 14.4 for the best fit (about 14 times larger). A linear benefit cannot give an interior equilibrium at all."
+models:
+  - {name: "mean-field (Gore et al.)", k: 4, value: 14.4}
+  - {name: "full random-group game, n = 1/eps", k: 4, value: 16.5}
+  - {name: "linear benefit (alpha = 1)", k: 3, value: 199.0}
+  - {name: "cost as measured (kappa = 1)", k: 3, value: 142.6}
+linear_null: rejected
+headline: "The 'two-player' snowdrift model is an n-person public-goods game with n = 1/eps of about 100. Fitting the equilibria alone recovers the authors' own eps of about 0.01 and alpha of about 0.15, but only if the cost acting in competition is about 1/7 of the cost they measured (kappa of about 0.13)."
+main_text_candidate:
+  flag: true
+  reason: "The manuscript's lead case (section 3.2): a widely cited pairwise frame recast as an n-person game, with an open cost-calibration gap."

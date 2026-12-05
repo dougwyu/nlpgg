@@ -3,6 +3,15 @@
 Changes to nlpgg, newest first. Python, R and Mathematica are versioned together; all are at
 0.1.0 (development, not yet released).
 
+## 2026-12-05
+
+* **`reanalyses/`: one folder per published paper**, for the manuscript's Supplementary
+  Information. Each holds an SI entry (`README.md`), a machine-readable `summary.yaml`, its
+  data, extraction and analysis scripts, and a test. `reanalyses/build_index.py` checks every
+  `summary.yaml` and writes `INDEX.md` and `index.csv`; `reanalyses/SEARCH.md` logs how
+  datasets are found. The eight tutorial reanalyses have summary entries pointing at their
+  notebooks. `pytest` now collects `reanalyses/` too, and `pyyaml` is in the `dev` extras.
+
 ## 2026-12-04
 
 * **`pdfplumber` is now in the `dev` extras.** `tests/test_maclean2010.py` and the
