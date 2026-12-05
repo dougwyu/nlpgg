@@ -1,0 +1,638 @@
+{
+  "check_against_tutorial": [
+    {
+      "psi": 0.0964045945945946,
+      "emergence_rate": 0.005734767025089606,
+      "tutorial_chain_f": 0.004959
+    },
+    {
+      "psi": 0.12093610810810809,
+      "emergence_rate": 0.007939454519491646,
+      "tutorial_chain_f": 0.008097
+    },
+    {
+      "psi": 0.13789255555555557,
+      "emergence_rate": 0.009710953346855985,
+      "tutorial_chain_f": 0.008008
+    },
+    {
+      "psi": 0.15074013513513518,
+      "emergence_rate": 0.011684987200722783,
+      "tutorial_chain_f": 0.01033
+    },
+    {
+      "psi": 0.16413616666666667,
+      "emergence_rate": 0.013057324840764332,
+      "tutorial_chain_f": 0.012346
+    },
+    {
+      "psi": 0.18415434285714288,
+      "emergence_rate": 0.011416184971098265,
+      "tutorial_chain_f": 0.012104
+    },
+    {
+      "psi": 0.1993180512820513,
+      "emergence_rate": 0.013573586534311611,
+      "tutorial_chain_f": 0.011473
+    },
+    {
+      "psi": 0.21528555555555554,
+      "emergence_rate": 0.012878497508623993,
+      "tutorial_chain_f": 0.015068
+    },
+    {
+      "psi": 0.23917075675675675,
+      "emergence_rate": 0.013961369027448323,
+      "tutorial_chain_f": 0.014375
+    },
+    {
+      "psi": 0.30307129729729726,
+      "emergence_rate": 0.016093705361394154,
+      "tutorial_chain_f": 0.01614
+    }
+  ],
+  "main": {
+    "data": {
+      "max_empty": 0.2,
+      "colony_observations": 367,
+      "colonies": 76,
+      "adults": 4708
+    },
+    "fits": {
+      "poisson/linear": {
+        "variant": "poisson",
+        "family": "linear",
+        "k": 1,
+        "m": 367,
+        "loglik": -1530.8081330366704,
+        "aicc": 3063.62722497745,
+        "converged": true,
+        "A": 0.06300856660068398,
+        "shape": {},
+        "phi": null,
+        "sigma_colony": 0.0,
+        "params": [
+          -2.7644845840461114
+        ],
+        "delta_linear_minus_alt": 0.0
+      },
+      "poisson/power": {
+        "variant": "poisson",
+        "family": "power",
+        "k": 2,
+        "m": 367,
+        "loglik": -1499.490782253024,
+        "aicc": 3003.014531539015,
+        "converged": true,
+        "A": 0.036176318901688626,
+        "shape": {
+          "alpha": 0.6580214396180042
+        },
+        "phi": null,
+        "sigma_colony": 0.0,
+        "params": [
+          -3.3193505482020784,
+          0.6580214396180042
+        ],
+        "delta_linear_minus_alt": 60.612693438435144,
+        "lrt_vs_linear": {
+          "stat": 62.63470156729272,
+          "p": 2.488303140304693e-15
+        }
+      },
+      "poisson/kennedy": {
+        "variant": "poisson",
+        "family": "kennedy",
+        "k": 2,
+        "m": 367,
+        "loglik": -1491.4178739957583,
+        "aicc": 2986.8687150244837,
+        "converged": true,
+        "A": 0.020139308418428554,
+        "shape": {
+          "T": 4.512491953842294
+        },
+        "phi": null,
+        "sigma_colony": 0.0,
+        "params": [
+          -3.9050817309889267,
+          4.512491953842294
+        ],
+        "delta_linear_minus_alt": 76.7585099529665,
+        "lrt_vs_linear": {
+          "stat": 78.78051808182408,
+          "p": 6.940818141207082e-19
+        }
+      },
+      "poisson/logistic": {
+        "variant": "poisson",
+        "family": "logistic",
+        "k": 3,
+        "m": 367,
+        "loglik": -1486.9171513877584,
+        "aicc": 2979.900418477996,
+        "converged": true,
+        "A": 0.016180930534857422,
+        "shape": {
+          "h": 0.09682374655267481,
+          "s": 16.808861768715957
+        },
+        "phi": null,
+        "sigma_colony": 0.0,
+        "params": [
+          -4.123921857580453,
+          0.09682374655267481,
+          16.808861768715957
+        ],
+        "delta_linear_minus_alt": 83.72680649945414
+      },
+      "poisson+colony/linear": {
+        "variant": "poisson+colony",
+        "family": "linear",
+        "k": 2,
+        "m": 367,
+        "loglik": -1390.12882104266,
+        "aicc": 2784.290609118287,
+        "converged": true,
+        "A": 0.06412987922871849,
+        "shape": {},
+        "phi": null,
+        "sigma_colony": 0.34582928337737995,
+        "params": [
+          -2.7468448890491097,
+          -1.0618100263299741
+        ],
+        "delta_linear_minus_alt": 0.0
+      },
+      "poisson+colony/power": {
+        "variant": "poisson+colony",
+        "family": "power",
+        "k": 3,
+        "m": 367,
+        "loglik": -1354.89463616896,
+        "aicc": 2715.8553880403992,
+        "converged": true,
+        "A": 0.023568319973456577,
+        "shape": {
+          "alpha": 0.43816336344624357
+        },
+        "phi": null,
+        "sigma_colony": 0.36911269345425013,
+        "params": [
+          -3.7478518427477536,
+          0.43816336344624357,
+          -0.996653279252363
+        ],
+        "delta_linear_minus_alt": 68.43522107788795,
+        "lrt_vs_linear": {
+          "stat": 70.46836974740017,
+          "p": 4.677056626321415e-17
+        }
+      },
+      "poisson+colony/kennedy": {
+        "variant": "poisson+colony",
+        "family": "kennedy",
+        "k": 3,
+        "m": 367,
+        "loglik": -1350.1884898290402,
+        "aicc": 2706.4430953605597,
+        "converged": true,
+        "A": 0.014119835603501812,
+        "shape": {
+          "T": 7.841264685868905
+        },
+        "phi": null,
+        "sigma_colony": 0.3618716403366537,
+        "params": [
+          -4.2601746897963055,
+          7.841264685868905,
+          -1.0164657147417637
+        ],
+        "delta_linear_minus_alt": 77.84751375772748,
+        "lrt_vs_linear": {
+          "stat": 79.88066242723971,
+          "p": 3.9772004566178616e-19
+        }
+      },
+      "poisson+colony/logistic": {
+        "variant": "poisson+colony",
+        "family": "logistic",
+        "k": 4,
+        "m": 367,
+        "loglik": -1348.2967222374689,
+        "aicc": 2704.703941712507,
+        "converged": true,
+        "A": 0.01317275984123958,
+        "shape": {
+          "h": 0.07814770643164373,
+          "s": 21.340463236981726
+        },
+        "phi": null,
+        "sigma_colony": 0.3568951581424203,
+        "params": [
+          -4.329604230037083,
+          0.07814770643164373,
+          21.340463236981726,
+          -1.0303132150044403
+        ],
+        "delta_linear_minus_alt": 79.58666740578019
+      },
+      "negbin/linear": {
+        "variant": "negbin",
+        "family": "linear",
+        "k": 2,
+        "m": 367,
+        "loglik": -1165.6867723772652,
+        "aicc": 2335.4065117874975,
+        "converged": true,
+        "A": 0.06205095405608781,
+        "shape": {},
+        "phi": 3.346701297290362,
+        "sigma_colony": 0.0,
+        "params": [
+          -2.7797993918479866,
+          1.2079751733378603
+        ],
+        "delta_linear_minus_alt": 0.0
+      },
+      "negbin/power": {
+        "variant": "negbin",
+        "family": "power",
+        "k": 3,
+        "m": 367,
+        "loglik": -1163.0563695839787,
+        "aicc": 2332.1788548704367,
+        "converged": true,
+        "A": 0.04092097444812917,
+        "shape": {
+          "alpha": 0.7599893898877201
+        },
+        "phi": 3.4244220036106006,
+        "sigma_colony": 0.0,
+        "params": [
+          -3.1961125246893554,
+          0.7599893898877201,
+          1.2309326994030456
+        ],
+        "delta_linear_minus_alt": 3.2276569170608127,
+        "lrt_vs_linear": {
+          "stat": 5.260805586573042,
+          "p": 0.02181092089800409
+        }
+      },
+      "negbin/kennedy": {
+        "variant": "negbin",
+        "family": "kennedy",
+        "k": 3,
+        "m": 367,
+        "loglik": -1162.51828701857,
+        "aicc": 2331.102689739619,
+        "converged": true,
+        "A": 0.021951988280988318,
+        "shape": {
+          "T": 3.6241756657118733
+        },
+        "phi": 3.4528558158090408,
+        "sigma_colony": 0.0,
+        "params": [
+          -3.8188975612859113,
+          3.6241756657118733,
+          1.2392016613266692
+        ],
+        "delta_linear_minus_alt": 4.303822047878384,
+        "lrt_vs_linear": {
+          "stat": 6.336970717390614,
+          "p": 0.011824665885558782
+        }
+      },
+      "negbin/logistic": {
+        "variant": "negbin",
+        "family": "logistic",
+        "k": 4,
+        "m": 367,
+        "loglik": -1162.288975555467,
+        "aicc": 2332.6884483485032,
+        "converged": true,
+        "A": 0.01828366963502775,
+        "shape": {
+          "h": 0.059237515669944174,
+          "s": 9.55895479114414
+        },
+        "phi": 3.4706145967832183,
+        "sigma_colony": 0.0,
+        "params": [
+          -4.001746987204221,
+          0.059237515669944174,
+          9.55895479114414,
+          1.2443316955039565
+        ],
+        "delta_linear_minus_alt": 2.7180634389942497
+      },
+      "negbin+colony/linear": {
+        "variant": "negbin+colony",
+        "family": "linear",
+        "k": 3,
+        "m": 367,
+        "loglik": -1161.4408604501243,
+        "aicc": 2328.947836602728,
+        "converged": true,
+        "A": 0.062367394160729346,
+        "shape": {},
+        "phi": 4.089431278403633,
+        "sigma_colony": 0.23730605916869602,
+        "params": [
+          -2.774712669648348,
+          1.4084059086510685,
+          -1.4384045820750144
+        ],
+        "delta_linear_minus_alt": 0.0
+      },
+      "negbin+colony/power": {
+        "variant": "negbin+colony",
+        "family": "power",
+        "k": 4,
+        "m": 367,
+        "loglik": -1159.0665142207013,
+        "aicc": 2326.2435256789718,
+        "converged": true,
+        "A": 0.04012537268013384,
+        "shape": {
+          "alpha": 0.7475449376365991
+        },
+        "phi": 4.201328516437807,
+        "sigma_colony": 0.23420471164760656,
+        "params": [
+          -3.215746409596677,
+          0.7475449376365991,
+          1.4354007887103475,
+          -1.4515597099696191
+        ],
+        "delta_linear_minus_alt": 2.704310923756111,
+        "lrt_vs_linear": {
+          "stat": 4.748692458846108,
+          "p": 0.02932056547538163
+        }
+      },
+      "negbin+colony/kennedy": {
+        "variant": "negbin+colony",
+        "family": "kennedy",
+        "k": 4,
+        "m": 367,
+        "loglik": -1158.4338525208384,
+        "aicc": 2324.978202279246,
+        "converged": true,
+        "A": 0.021327411906372915,
+        "shape": {
+          "T": 3.7952579717416883
+        },
+        "phi": 4.250812758550217,
+        "sigma_colony": 0.23454338604593344,
+        "params": [
+          -3.847762089708163,
+          3.7952579717416883,
+          1.4471102019587363,
+          -1.4501146930877384
+        ],
+        "delta_linear_minus_alt": 3.9696343234818414,
+        "lrt_vs_linear": {
+          "stat": 6.014015858571838,
+          "p": 0.014192691388298706
+        }
+      },
+      "negbin+colony/logistic": {
+        "variant": "negbin+colony",
+        "family": "logistic",
+        "k": 5,
+        "m": 367,
+        "loglik": -1158.1151545678351,
+        "aicc": 2326.39651412182,
+        "converged": true,
+        "A": 0.017720465409788486,
+        "shape": {
+          "h": 0.0691110210528294,
+          "s": 10.525589914391784
+        },
+        "phi": 4.280364705024767,
+        "sigma_colony": 0.2344419382378075,
+        "params": [
+          -4.033035069489363,
+          0.0691110210528294,
+          10.525589914391784,
+          1.4540382174178006,
+          -1.4505473198862984
+        ],
+        "delta_linear_minus_alt": 2.5513224809078565
+      }
+    }
+  },
+  "all_colonies": {
+    "data": {
+      "max_empty": null,
+      "colony_observations": 471,
+      "colonies": 85,
+      "adults": 6481
+    },
+    "fits": {
+      "negbin+colony/linear": {
+        "variant": "negbin+colony",
+        "family": "linear",
+        "k": 3,
+        "m": 471,
+        "loglik": -1527.6880258315166,
+        "aicc": 3061.427443525988,
+        "converged": true,
+        "A": 0.05949753862838176,
+        "shape": {},
+        "phi": 3.6539749064847586,
+        "sigma_colony": 0.3331732402320089,
+        "params": [
+          -2.821820334876438,
+          1.2958155905224802,
+          -1.0990926833431296
+        ],
+        "delta_linear_minus_alt": 0.0
+      },
+      "negbin+colony/power": {
+        "variant": "negbin+colony",
+        "family": "power",
+        "k": 4,
+        "m": 471,
+        "loglik": -1526.2744835555834,
+        "aicc": 3060.6348040210382,
+        "converged": true,
+        "A": 0.04736267462988925,
+        "shape": {
+          "alpha": 0.8612583505909938
+        },
+        "phi": 3.7741641162095676,
+        "sigma_colony": 0.3456979683982328,
+        "params": [
+          -3.0499208155523334,
+          0.8612583505909938,
+          1.3281789320129433,
+          -1.0621898088487058
+        ],
+        "delta_linear_minus_alt": 0.7926395049498751,
+        "lrt_vs_linear": {
+          "stat": 2.827084551866392,
+          "p": 0.09268648126971517
+        }
+      },
+      "negbin+colony/kennedy": {
+        "variant": "negbin+colony",
+        "family": "kennedy",
+        "k": 4,
+        "m": 471,
+        "loglik": -1526.5703962327186,
+        "aicc": 3061.2266293753087,
+        "converged": true,
+        "A": 0.04047068620106068,
+        "shape": {
+          "T": 1.576412587981989
+        },
+        "phi": 3.7671924430808,
+        "sigma_colony": 0.3478383267189781,
+        "params": [
+          -3.2071773644421957,
+          1.576412587981989,
+          1.3263300139674936,
+          -1.0560174855513813
+        ],
+        "delta_linear_minus_alt": 0.20081415067943453,
+        "lrt_vs_linear": {
+          "stat": 2.2352591975959513,
+          "p": 0.13489400194939788
+        }
+      },
+      "negbin+colony/logistic": {
+        "variant": "negbin+colony",
+        "family": "logistic",
+        "k": 5,
+        "m": 471,
+        "loglik": -1526.4064370048695,
+        "aicc": 3062.9419062678035,
+        "converged": true,
+        "A": 0.04136957279750794,
+        "shape": {
+          "h": -0.5,
+          "s": 1.6861140788302802
+        },
+        "phi": 3.7769797311167173,
+        "sigma_colony": 0.34839682947780537,
+        "params": [
+          -3.1852096249457955,
+          -0.5,
+          1.6861140788302802,
+          1.3289246773184404,
+          -1.054413134281117
+        ],
+        "delta_linear_minus_alt": -1.5144627418153505
+      }
+    }
+  },
+  "under_5pct_empty": {
+    "data": {
+      "max_empty": 0.05,
+      "colony_observations": 270,
+      "colonies": 65,
+      "adults": 2862
+    },
+    "fits": {
+      "negbin+colony/linear": {
+        "variant": "negbin+colony",
+        "family": "linear",
+        "k": 3,
+        "m": 270,
+        "loglik": -805.1040210838377,
+        "aicc": 1616.2982677315852,
+        "converged": true,
+        "A": 0.06081000779122697,
+        "shape": {},
+        "phi": 4.537281861568546,
+        "sigma_colony": 0.22559898379894602,
+        "params": [
+          -2.8000009017260195,
+          1.512328123849905,
+          -1.4889962638056742
+        ],
+        "delta_linear_minus_alt": 0.0
+      },
+      "negbin+colony/power": {
+        "variant": "negbin+colony",
+        "family": "power",
+        "k": 4,
+        "m": 270,
+        "loglik": -802.8458147020532,
+        "aicc": 1613.8425728003328,
+        "converged": true,
+        "A": 0.0355411350305585,
+        "shape": {
+          "alpha": 0.6988494125182423
+        },
+        "phi": 4.785903240634354,
+        "sigma_colony": 0.22501537912774572,
+        "params": [
+          -3.3370645200588305,
+          0.6988494125182423,
+          1.5656747721138957,
+          -1.4915865274347166
+        ],
+        "delta_linear_minus_alt": 2.45569493125231,
+        "lrt_vs_linear": {
+          "stat": 4.516412763568951,
+          "p": 0.033571150135730504
+        }
+      },
+      "negbin+colony/kennedy": {
+        "variant": "negbin+colony",
+        "family": "kennedy",
+        "k": 4,
+        "m": 270,
+        "loglik": -802.3579074558997,
+        "aicc": 1612.866758308026,
+        "converged": true,
+        "A": 0.017804074761887778,
+        "shape": {
+          "T": 4.742013256435728
+        },
+        "phi": 4.836422978459254,
+        "sigma_colony": 0.2233437072787268,
+        "params": [
+          -4.028327928674923,
+          4.742013256435728,
+          1.5761753934561291,
+          -1.4990434058422644
+        ],
+        "delta_linear_minus_alt": 3.4315094235591914,
+        "lrt_vs_linear": {
+          "stat": 5.492227255875832,
+          "p": 0.019101194672666084
+        }
+      },
+      "negbin+colony/logistic": {
+        "variant": "negbin+colony",
+        "family": "logistic",
+        "k": 5,
+        "m": 270,
+        "loglik": -801.890027139056,
+        "aicc": 1614.0073270053847,
+        "converged": true,
+        "A": 0.014332147932344722,
+        "shape": {
+          "h": 0.08032331542057225,
+          "s": 15.74954076733991
+        },
+        "phi": 4.877074968021616,
+        "sigma_colony": 0.21959538076069354,
+        "params": [
+          -4.24525015777127,
+          0.08032331542057225,
+          15.74954076733991,
+          1.584545648359129,
+          -1.5159686043553657
+        ],
+        "delta_linear_minus_alt": 2.2909407262004606
+      }
+    }
+  }
+}

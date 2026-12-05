@@ -5,26 +5,26 @@ doi: "10.1038/s41559-020-01382-z"
 taxon: insects
 system: "Polistes canadensis, worker help with brood rearing"
 data_type: [benefit_vs_group_size]
-data_source: "Supplementary data tables MOESM4 and MOESM5 (data/kennedy2021_*.csv)"
+data_source: "Supplementary data tables MOESM4 and MOESM5 (data/kennedy2021_brood_transitions.csv)"
 licence: "publisher supplementary data"
 found_via: "before the logged search"
 original_frame: "Diminishing returns to workers per brood (parameter T) in a Bayesian hierarchical Markov model"
 screen_reason: null
-analysis: tutorials/11_kennedy2021_reanalysis.ipynb
+analysis: reanalyses/kennedy2021/analysis.py
 comparison:
-  statistic: AIC
-  n_obs: 10
-  alternative: "logistic, intercept anchored at f(0) = 0"
-  delta_linear_minus_alt: 4.7
-  note: "Per-brood productivity in 10 equal-count bins of the worker-to-brood ratio, colonies with < 20% empty cells. In a colony bootstrap a saturating family beats linear by more than 2 AIC units in only 18% to 37% of resamples."
+  statistic: AICc
+  n_obs: 367
+  alternative: "authors' family, 1 - (1 - psi)^T"
+  delta_linear_minus_alt: 4.0
+  note: "New adults per brood cell per day on each colony-observation (colonies < 20% empty cells), negative binomial with a colony random effect, intercept anchored at zero. Likelihood-ratio test of T = 1 (linear): p = 0.014. Holds with < 5% empty (delta 3.4, p = 0.019); vanishes if declining colonies are kept (delta 0.2, p = 0.14). A Poisson model ignoring overdispersion gives delta of about 80."
 models:
-  - {name: logistic, k: 3, value: 0.0}
-  - {name: "authors' family (T)", k: 2, value: 2.81}
-  - {name: power, k: 2, value: 4.19}
-  - {name: linear, k: 1, value: 4.69}
-linear_null: inconclusive
-headline: "The paper's raw brood transitions give a concave benefit (power alpha of about 0.8, the authors' T of about 3), but the curvature is only loosely identified: saturating beats linear by more than 2 AIC units in a fifth to a third of colony bootstrap resamples."
+  - {name: linear, k: 3, value: 2328.95}
+  - {name: power, k: 4, value: 2326.24}
+  - {name: "authors' family (T)", k: 4, value: 2324.98}
+  - {name: logistic, k: 5, value: 2326.40}
+linear_null: rejected
+headline: "Diminishing returns are supported, modestly: fitted to the 367 colony-observations with a colony random effect, the authors' family beats linear by 4.0 AICc units (T of about 3.8, likelihood-ratio p = 0.014), matching the T of 3 to 4 they assumed. The benefit acts mainly through brood survival, not development speed."
 main_text_candidate:
   flag: false
-  reason: "Suggested: supports the authors' diminishing returns, but weakly."
-notes: "Model values are AIC relative to the best fit. The 4 Dec 2026 manuscript draft reports delta AICc = 96.8 from a curve digitised from the posterior mean in Fig. 3d. That is a different analysis, not in this repository, and a posterior mean is not data; this entry uses the raw transitions."
+  reason: "Suggested: supports the authors' diminishing returns, but modestly, and only once declining colonies are excluded. Useful as a methods example: ignoring overdispersion inflates the same comparison twentyfold."
+notes: "Tutorial 11 (binned chain-based productivity, colony bootstrap) gives the same shape: delta AIC 4.7 for the logistic, T of about 3, alpha of about 0.8. The 4 Dec 2026 manuscript draft reports delta AICc = 96.8 from a curve digitised from the paper's Fig. 3d posterior mean; that is model output, not data, and is not used here."
